@@ -21,7 +21,7 @@
    anterior. Nadie se queda con el app roto.
    ════════════════════════════════════════════════════════════════════ */
 (function(){
-  var MANIFEST_URL = 'https://eficaciaforms-ctrl.github.io/s2spointv2-test/ota-manifest.json';
+  var MANIFEST_URL = 'https://spgcontrol.github.io/s2spointv2-test/ota-manifest.json';
   var MS_MANIFIESTO = 10000;   // esperar el manifiesto como máximo 10 s
   var MS_ESCAPE     = 40000;   // recién a los 40 s ofrecer "Continuar"
 
