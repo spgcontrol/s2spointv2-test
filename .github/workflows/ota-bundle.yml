@@ -63,7 +63,7 @@ jobs:
       - name: Escribir el manifiesto (lo que lee el app)
         run: |
           VER="${{ github.run_number }}"
-          BASE="https://eficaciaforms-ctrl.github.io/s2spointv2-test"
+          BASE="https://spgcontrol.github.io/s2spointv2-test"
           cat > _pages/ota-manifest.json <<JSON
           {
             "version": "$VER",
