@@ -413,6 +413,26 @@ function _fbPatch(coll, docId, fields){
     fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})}).catch(function(){});
   }catch(e){}
 }
+// Nombre visible del usuario (lo registra el jefe en el dashboard > Configuracion > Usuarios)
+var FB_PROJECT_APP = 'aspery-8780d';
+var FB_KEY_APP = 'AIzaSyCabjIjVRCXb_BlNTXi_QHQw9yNhBV6IIE';
+function _inicialesNom(n){ var p=String(n||'').trim().split(/\s+/); var a=(p[0]||'').charAt(0); var b=(p[1]||'').charAt(0); var r=(a+b).toUpperCase(); return r || (APP_USER||'').slice(0,2); }
+function cargarNombreUsuario(){
+  try{
+    if(!APP_USER) return;
+    var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/usuarios/'+encodeURIComponent(APP_USER)+'?key='+FB_KEY_APP;
+    fetch(url).then(function(r){ return r.status===200 ? r.json() : null; }).then(function(j){
+      if(!j || !j.fields) return;
+      var nom=(j.fields.nombre&&j.fields.nombre.stringValue)||'';
+      var ape=(j.fields.apellido&&j.fields.apellido.stringValue)||'';
+      var full=(nom+' '+ape).trim();
+      if(!full) return;
+      try{ localStorage.setItem('s2s_nombre_'+APP_USER, full); }catch(e){}
+      var hu=ge('h-user'); if(hu) hu.textContent=full;
+      var av=ge('h-av'); if(av) av.textContent=_inicialesNom(full);
+    }).catch(function(){});
+  }catch(e){}
+}
 function fbMarcaDoc(p){
   if(!p || !p.id) return;
   var foto = (p.foto && String(p.foto).indexOf('http')===0) ? p.foto : ''; // no guardamos base64 (muy pesado)
@@ -567,8 +587,10 @@ function confirmLogin() {
   APP_DD = loadDD();
   cargarEstructuraFFVV();
 
-  var av = ge('h-av');       if (av) av.textContent = APP_USER.slice(0, 2);
-  var hu = ge('h-user');     if (hu) hu.textContent = APP_USER;
+  var _nomCache = ''; try { _nomCache = localStorage.getItem('s2s_nombre_' + APP_USER) || ''; } catch(e){}
+  var av = ge('h-av');       if (av) av.textContent = (_nomCache ? _inicialesNom(_nomCache) : APP_USER.slice(0, 2));
+  var hu = ge('h-user');     if (hu) hu.textContent = (_nomCache || APP_USER);
+  cargarNombreUsuario();
   var hf = ge('h-fecha');    if (hf) hf.textContent = fmtS(APP_FECHA);
   var rs = ge('rel-sub');    if (rs) rs.textContent = APP_USER + ' \u00b7 ' + fmtS(APP_FECHA);
   var cs = ge('cierre-sub'); if (cs) cs.textContent = APP_USER + ' \u00b7 ' + fmtS(APP_FECHA);
