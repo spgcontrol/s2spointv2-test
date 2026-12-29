@@ -558,9 +558,8 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
       <button class="abt" type="button" onclick="G('s-historial')">
         <div class="abt-ico ai-slate">🗂</div><span class="abt-lbl">Historial de pedidos de hoy</span>
       </button>
-      <button class="abt" type="button" onclick="alert('Alertas Promociones estará disponible muy pronto.')" style="position:relative">
+      <button class="abt" type="button" onclick="abrirPromos()">
         <div class="abt-ico ai-blue">🏷️</div><span class="abt-lbl">Alertas Promociones</span>
-        <span style="position:absolute;top:50%;right:14px;transform:translateY(-50%);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;letter-spacing:.06em;background:var(--amber);color:#fff;padding:3px 7px;border-radius:6px">PRONTO</span>
       </button>
       <button class="abt" type="button" onclick="G('s-cierre')">
         <div class="abt-ico ai-green">🔒</div><span class="abt-lbl">Cierre del día</span>
@@ -886,6 +885,17 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
       </div>
       <button class="btn btn-dark" type="button" style="margin-bottom:16px" id="stk-btn-rev" onclick="revisarStock()" disabled>👁 Revisar y enviar alertas</button>
     </div>
+  </div>
+</div>
+
+<!-- ══════ ALERTAS PROMOCIONES ══════ -->
+<div id="s-promos" class="scr">
+  <div class="pg-hdr">
+    <button class="pg-back" type="button" onclick="promosBack()">‹</button>
+    <div><div class="pg-title">Alertas Promociones</div><div class="pg-sub" id="promos-sub"></div></div>
+  </div>
+  <div class="body">
+    <div id="promos-cont"></div>
   </div>
 </div>
 

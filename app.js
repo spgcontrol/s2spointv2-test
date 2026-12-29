@@ -3656,3 +3656,160 @@ function fijarVersion(){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', _arrancaVer);
   else _arrancaVer();
 })();
+
+/* ════════════════ ALERTAS PROMOCIONES (Fase 4) ════════════════ */
+var _PR_MES='', _PR_PROMOS=[], _PR_VALS={}, _PR_VIEW='list', _PR_DIST='', _PR_CANAL='', _PR_ESTADOS={};
+var PR_ESTADOS_DEF=[
+  {k:'activa',  lbl:'Activa',   col:'#16A34A', bg:'#E7F6EC'},
+  {k:'riesgo',  lbl:'Riesgo',   col:'#E0820B', bg:'#FBF0DD'},
+  {k:'quiebre', lbl:'Quiebre',  col:'#DC2626', bg:'#FEE2E2'},
+  {k:'noactiva',lbl:'No activa', col:'#5A6474', bg:'#EEF2F7'}
+];
+function _prMes(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function _prMesLabel(m){ var P=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; var a=m.split('-'); return P[parseInt(a[1],10)-1]+' '+a[0]; }
+function _prSlug(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+function _prVentana(){ var d=new Date().getDate(); if(d<=7) return {n:1,lbl:'1a validacion (primera semana)'}; if(d>=12) return {n:2,lbl:'Revalidacion (desde el 12)'}; return {n:0,lbl:'Entre ventanas de validacion'}; }
+function _prMisDist(){ return (typeof DIST_MAP!=='undefined' ? (DIST_MAP[APP_USER]||[]) : []).slice(); }
+function _prAplicables(dist,canal){
+  return _PR_PROMOS.filter(function(p){
+    var c=p.canal||'ambos'; if(c!=='ambos' && c!==canal) return false;
+    if(p.tipo==='exclusiva') return (p.dists||[]).indexOf(dist)>=0;
+    return true;
+  });
+}
+function abrirPromos(){
+  _PR_MES=_prMes(); _PR_VIEW='list'; _PR_DIST=''; _PR_CANAL='';
+  G('s-promos');
+  var sub=ge('promos-sub'); if(sub) sub.textContent=APP_USER+' \u00b7 '+fmtS(APP_FECHA);
+  var cont=ge('promos-cont'); if(cont) cont.innerHTML='<div class="empty-state" style="padding:30px">Cargando promociones\u2026</div>';
+  _prFlushPend();
+  _prCargarPromos(function(){ _prCargarVals(function(){ _prRender(); }); });
+}
+function _prCargarPromos(cb){
+  var cacheK='s2s_promos_'+_PR_MES;
+  var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/promos/'+encodeURIComponent(_PR_MES)+'?key='+FB_KEY_APP;
+  fetch(url).then(function(r){return r.status===200?r.json():null;}).then(function(j){
+    var arr=[]; if(j&&j.fields&&j.fields.skusJson&&j.fields.skusJson.stringValue){ try{arr=JSON.parse(j.fields.skusJson.stringValue)||[];}catch(e){} }
+    _PR_PROMOS=arr; try{ localStorage.setItem(cacheK, JSON.stringify(arr)); }catch(e){}
+    cb();
+  }).catch(function(){
+    try{ _PR_PROMOS=JSON.parse(localStorage.getItem(cacheK)||'[]'); }catch(e){ _PR_PROMOS=[]; }
+    cb();
+  });
+}
+function _prCargarVals(cb){
+  try{ _PR_VALS=JSON.parse(localStorage.getItem('s2s_promoval_'+_PR_MES)||'{}')||{}; }catch(e){ _PR_VALS={}; }
+  var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents:runQuery?key='+FB_KEY_APP;
+  var body={structuredQuery:{from:[{collectionId:'alertas_promos'}],where:{fieldFilter:{field:{fieldPath:'mes'},op:'EQUAL',value:{stringValue:_PR_MES}}}}};
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){return r.status===200?r.json():[];}).then(function(rows){
+      (rows||[]).forEach(function(row){
+        var d=row.document; if(!d||!d.fields) return; var f=d.fields;
+        if(!f.usuario||f.usuario.stringValue!==APP_USER) return;
+        var key=((f.distSlug&&f.distSlug.stringValue)||'')+'__'+((f.canal&&f.canal.stringValue)||'');
+        var est={}; if(f.estadosJson&&f.estadosJson.stringValue){ try{est=JSON.parse(f.estadosJson.stringValue);}catch(e){} }
+        _PR_VALS[key]={estados:est};
+      });
+      try{ localStorage.setItem('s2s_promoval_'+_PR_MES, JSON.stringify(_PR_VALS)); }catch(e){}
+      cb();
+    }).catch(function(){ cb(); });
+}
+function _prRender(){ if(_PR_VIEW==='det') _prRenderDet(); else _prRenderList(); }
+function _prRenderList(){
+  var cont=ge('promos-cont'); if(!cont) return;
+  var dists=_prMisDist(); var vt=_prVentana();
+  var h='';
+  h+='<div class="sec" style="margin-bottom:12px"><div class="sec-body" style="padding:12px 14px">';
+  h+= '<div style="font-size:13px;font-weight:700;color:var(--text)">'+_prMesLabel(_PR_MES)+' \u00b7 '+vt.lbl+'</div>';
+  if(!_PR_PROMOS.length) h+='<div style="font-size:12.5px;color:var(--amber);margin-top:4px">A\u00fan no hay promociones cargadas para este mes.</div>';
+  else h+='<div style="font-size:12px;color:var(--t2);margin-top:3px">Toca una distribuidora para validar sus promociones.</div>';
+  h+='</div></div>';
+  if(!dists.length){ h+='<div class="empty-state" style="padding:26px">No tienes distribuidoras asignadas.</div>'; cont.innerHTML=h; return; }
+  dists.forEach(function(d,i){
+    var slug=_prSlug(d);
+    var hasMin=_PR_VALS[slug+'__minorista']&&Object.keys(_PR_VALS[slug+'__minorista'].estados||{}).length;
+    var hasMay=_PR_VALS[slug+'__mayorista']&&Object.keys(_PR_VALS[slug+'__mayorista'].estados||{}).length;
+    var done=hasMin||hasMay;
+    var chip=done?'<span style="font-size:11px;font-weight:700;color:#16A34A;background:#E7F6EC;padding:3px 9px;border-radius:20px;white-space:nowrap">\u25cf Validada</span>'
+                 :'<span style="font-size:11px;font-weight:700;color:#E0820B;background:#FBF0DD;padding:3px 9px;border-radius:20px;white-space:nowrap">\u25cb Pendiente</span>';
+    h+='<button class="abt" style="flex-direction:row;align-items:center;min-height:0;width:100%;max-width:100%;margin-bottom:9px" onclick="promosDistIdx('+i+')">';
+    h+= '<div class="abt-ico ai-blue" style="width:38px;height:38px;font-size:17px">\ud83c\udfea</div>';
+    h+= '<span class="abt-lbl" style="flex:1">'+d+'</span>'+chip;
+    h+='</button>';
+  });
+  cont.innerHTML=h;
+}
+function promosDistIdx(i){ var d=_prMisDist()[i]; if(d){ _PR_DIST=d; _PR_VIEW='det'; _PR_CANAL=''; _prRenderDet(); } }
+function promosCanal(c){
+  _PR_CANAL=c; var key=_prSlug(_PR_DIST)+'__'+c;
+  _PR_ESTADOS=(_PR_VALS[key]&&_PR_VALS[key].estados)?JSON.parse(JSON.stringify(_PR_VALS[key].estados)):{};
+  _prRenderDet();
+}
+function _prRenderDet(){
+  var cont=ge('promos-cont'); if(!cont) return;
+  var h='';
+  h+='<div class="sec" style="margin-bottom:12px"><div class="sec-body" style="padding:12px 14px">';
+  h+= '<div style="font-size:15px;font-weight:700;color:var(--text)">\ud83c\udfea '+_PR_DIST+'</div>';
+  h+= '<div style="font-size:12px;color:var(--t2);margin-top:2px">Elige el canal a validar</div>';
+  h+= '<div style="display:flex;gap:8px;margin-top:10px">';
+  ['minorista','mayorista'].forEach(function(c){
+    var on=_PR_CANAL===c;
+    h+='<button onclick="promosCanal(\''+c+'\')" style="flex:1;border:1.5px solid '+(on?'var(--blue)':'var(--border)')+';background:'+(on?'var(--blue)':'#fff')+';color:'+(on?'#fff':'var(--text)')+';border-radius:12px;font-weight:700;font-size:14px;padding:11px;cursor:pointer;font-family:inherit">'+(c==='minorista'?'Minorista':'Mayorista')+'</button>';
+  });
+  h+= '</div></div></div>';
+  if(_PR_CANAL){
+    var aps=_prAplicables(_PR_DIST,_PR_CANAL);
+    if(!aps.length){ h+='<div class="empty-state" style="padding:24px">No hay promociones aplicables aqu\u00ed.</div>'; }
+    else {
+      aps.forEach(function(p,idx){
+        var cur=_PR_ESTADOS[p.nombre]||'';
+        h+='<div class="sec" style="margin-bottom:8px"><div class="sec-body" style="padding:11px 12px">';
+        h+= '<div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:9px">'+p.nombre+(p.tipo==='exclusiva'?' <span style="font-size:10px;color:var(--blue);background:var(--blue-l);padding:2px 6px;border-radius:5px">EXCL</span>':'')+'</div>';
+        h+= '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">';
+        PR_ESTADOS_DEF.forEach(function(e){
+          var on=cur===e.k;
+          h+='<button onclick="promosSet('+idx+',\''+e.k+'\')" style="border:1.5px solid '+(on?e.col:'var(--border)')+';background:'+(on?e.col:e.bg)+';color:'+(on?'#fff':e.col)+';border-radius:10px;font-weight:700;font-size:13px;padding:10px;cursor:pointer;font-family:inherit">'+e.lbl+'</button>';
+        });
+        h+= '</div></div></div>';
+      });
+      var set=aps.filter(function(p){return _PR_ESTADOS[p.nombre];}).length;
+      h+='<div style="font-size:12px;color:var(--t2);text-align:center;margin:4px 0 10px">'+set+' de '+aps.length+' promociones marcadas</div>';
+      h+='<button class="btn btn-blue" style="margin-bottom:16px" onclick="promosGuardar(event)">Guardar validaci\u00f3n</button>';
+    }
+  }
+  cont.innerHTML=h;
+}
+function promosSet(idx,k){
+  var aps=_prAplicables(_PR_DIST,_PR_CANAL); var p=aps[idx]; if(!p) return;
+  if(_PR_ESTADOS[p.nombre]===k) delete _PR_ESTADOS[p.nombre]; else _PR_ESTADOS[p.nombre]=k;
+  _prRenderDet();
+}
+function promosBack(){ if(_PR_VIEW==='det'){ _PR_VIEW='list'; _PR_CANAL=''; _prRender(); } else G('s-home'); }
+function promosGuardar(ev){
+  var aps=_prAplicables(_PR_DIST,_PR_CANAL);
+  var set=aps.filter(function(p){return _PR_ESTADOS[p.nombre];}).length;
+  if(!set){ alert('Marca al menos una promoci\u00f3n antes de guardar.'); return; }
+  var vt=_prVentana(); var slug=_prSlug(_PR_DIST); var key=slug+'__'+_PR_CANAL;
+  _PR_VALS[key]={estados:JSON.parse(JSON.stringify(_PR_ESTADOS))};
+  try{ localStorage.setItem('s2s_promoval_'+_PR_MES, JSON.stringify(_PR_VALS)); }catch(e){}
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando\u2026'; }
+  var docId=_PR_MES+'__'+APP_USER+'__'+slug+'__'+_PR_CANAL;
+  var fields={ mes:{stringValue:_PR_MES}, usuario:{stringValue:APP_USER}, distribuidora:{stringValue:_PR_DIST}, distSlug:{stringValue:slug}, canal:{stringValue:_PR_CANAL}, ventana:{integerValue:String(vt.n)}, estadosJson:{stringValue:JSON.stringify(_PR_ESTADOS)}, savedAt:{timestampValue:new Date().toISOString()} };
+  var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/alertas_promos/'+encodeURIComponent(docId)+'?key='+FB_KEY_APP;
+  fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
+    .then(function(r){return r.status===200;}).catch(function(){return false;})
+    .then(function(ok){
+      if(!ok){ try{ var pend=JSON.parse(localStorage.getItem('s2s_promopend')||'{}'); pend[docId]=fields; localStorage.setItem('s2s_promopend',JSON.stringify(pend)); }catch(e){} }
+      if(btn){ btn.disabled=false; btn.textContent=ok?'\u2713 Guardado':'\u2713 Guardado (se enviar\u00e1 con conexi\u00f3n)'; }
+      setTimeout(function(){ _PR_VIEW='list'; _PR_CANAL=''; _prRender(); }, ok?900:1300);
+    });
+}
+function _prFlushPend(){
+  var pend; try{ pend=JSON.parse(localStorage.getItem('s2s_promopend')||'{}'); }catch(e){ return; }
+  var ids=Object.keys(pend||{}); if(!ids.length) return;
+  ids.forEach(function(docId){
+    var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/alertas_promos/'+encodeURIComponent(docId)+'?key='+FB_KEY_APP;
+    fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:pend[docId]})})
+      .then(function(r){ if(r.status===200){ try{ var p=JSON.parse(localStorage.getItem('s2s_promopend')||'{}'); delete p[docId]; localStorage.setItem('s2s_promopend',JSON.stringify(p)); }catch(e){} } }).catch(function(){});
+  });
+}
