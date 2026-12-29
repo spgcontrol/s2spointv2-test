@@ -552,13 +552,8 @@ function doLogin() {
   var cf = ge('conf-fecha'); if (cf) cf.textContent = fmtS(f);
   var cd = ge('conf-dia');   if (cd) cd.textContent = dias[dt.getDay()];
 
-  if (f < today()) {
-    var ps = ge('past-sel'); if (ps) ps.textContent = fmtS(f);
-    var ph = ge('past-hoy'); if (ph) ph.textContent = fmtS(today());
-    G('s-conf-past');
-  } else {
-    G('s-conf');
-  }
+  // Todo se registra el mismo día: sin selección ni confirmación de fecha.
+  confirmLogin();
 }
 
 function confirmLogin() {
