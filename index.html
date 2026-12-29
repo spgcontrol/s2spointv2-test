@@ -18,7 +18,8 @@
   --border:#E6EAF0;--text:#0B1220;--t2:#5A6474;--t3:#8B93A3;
   --teal:#34D399;--green:#16A34A;--red:#DC2626;--amber:#E0820B;
   --blue-l:#EAF0FE;--teal-l:#E7F9F1;--green-l:#E7F6EC;--red-l:#FDECEC;--amber-l:#FBF0DD;
-  --hs:env(safe-area-inset-top,0px);--bs:env(safe-area-inset-bottom,0px)
+  --hs:env(safe-area-inset-top,0px);--bs:env(safe-area-inset-bottom,0px);
+  --sh-sm:0 2px 8px -4px rgba(11,18,32,.12);--sh-md:0 6px 18px -8px rgba(11,18,32,.16)
 }
 .ver-app{font-size:10.5px;color:var(--t3);text-align:center;margin-top:15px;letter-spacing:.3px;font-weight:500}
 /* Sello de versión SIEMPRE visible, en todas las pantallas. Discreto y
@@ -106,41 +107,42 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
 .conf-ico{font-size:42px;margin-bottom:14px;display:block}
 .conf-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 /* HOME */
-.home-hdr{background:var(--dark);padding:calc(18px + var(--hs)) 18px 44px;flex-shrink:0}
+.home-hdr{background:radial-gradient(135% 85% at 82% 0%,#1C3F77 0%,#0B1220 60%);padding:calc(20px + var(--hs)) 18px 50px;flex-shrink:0;position:relative;border-radius:0 0 28px 28px;box-shadow:0 12px 30px -16px rgba(11,18,32,.65)}
 .hdr-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
 .hdr-left{display:flex;align-items:center;gap:11px}
-.hdr-av{width:40px;height:40px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff}
+.hdr-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#2E63E6,#34D399);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.10)}
 .hdr-user{color:#fff;font-size:14px;font-weight:600}
 .hdr-fecha{color:rgba(255,255,255,.4);font-size:12px}
 .hdr-btns{display:flex;align-items:center;gap:8px}
 .hdr-bell{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;font-size:18px;color:rgba(255,255,255,.85);font-family:inherit}
 .bell-dot{position:absolute;top:5px;right:6px;width:9px;height:9px;background:#EF4444;border-radius:50%;border:2px solid var(--dark)}
 .bal-lbl{color:rgba(255,255,255,.45);font-size:12px;text-transform:uppercase;letter-spacing:1px;text-align:center;margin-bottom:6px}
-.bal-num{color:#fff;font-size:36px;font-weight:700;letter-spacing:-1px;text-align:center}
+.bal-num{color:#fff;font-size:40px;font-weight:700;letter-spacing:-1px;text-align:center;font-family:'IBM Plex Mono',ui-monospace,monospace}
 .bal-upd{color:rgba(255,255,255,.3);font-size:12px;text-align:center;margin-top:4px}
-.home-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;padding-bottom:calc(12px + var(--bs));margin-top:-28px}
+.home-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;padding-bottom:calc(14px + var(--bs));margin-top:-32px}
 .home-body::-webkit-scrollbar{display:none}
 .stats-g{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.sc{background:#fff;border-radius:14px;padding:13px 14px;border:.5px solid var(--border);flex:1 1 calc(50% - 5px);max-width:calc(50% - 5px);box-sizing:border-box}
+.sc{background:#fff;border-radius:16px;padding:14px 15px;border:1px solid var(--border);flex:1 1 calc(50% - 5px);max-width:calc(50% - 5px);box-sizing:border-box;box-shadow:var(--sh-sm)}
 .sc-lbl{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
-.sc-val{font-size:22px;font-weight:700;color:var(--text)}
+.sc-val{font-size:23px;font-weight:700;color:var(--text);font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:-.5px}
 .sc-val.g{color:var(--green)}.sc-val.b{color:var(--blue)}
 .ebar{height:5px;background:#E2E8F0;border-radius:3px;margin-top:8px;overflow:hidden}
 .efill{height:100%;background:var(--blue);border-radius:3px;transition:width .8s}
 .abt-list{display:flex;flex-wrap:wrap;gap:11px;margin-bottom:14px}
-.abt{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 13px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;cursor:pointer;font-family:inherit;text-align:left;min-height:98px;box-shadow:0 1px 3px rgba(5,29,58,.05);transition:transform .1s;flex:1 1 calc(50% - 6px);max-width:calc(50% - 6px);box-sizing:border-box}
+.abt{background:#fff;border:1px solid var(--border);border-radius:18px;padding:15px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:11px;cursor:pointer;font-family:inherit;text-align:left;min-height:100px;box-shadow:var(--sh-sm);transition:transform .12s ease,box-shadow .12s ease;flex:1 1 calc(50% - 6px);max-width:calc(50% - 6px);box-sizing:border-box}
+.abt:active{transform:scale(.97);box-shadow:0 1px 4px -2px rgba(11,18,32,.15)}
 .abt:active{transform:scale(.97)}
 .abt-ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:21px}
 .abt-lbl{flex:1;text-align:left;font-size:13px;font-weight:700;color:var(--text);line-height:1.25}
 .abt-arr{display:none}
-.ai-blue{background:#E6F5FE;color:#0284C7}.ai-navy{background:#E7EDF5;color:#083D5C}
+.ai-blue{background:#EAF0FE;color:#2E63E6}.ai-navy{background:#E7EDF5;color:#083D5C}
 .ai-green{background:#E9F9F1;color:#0F6E56}.ai-amber{background:#FEF3E2;color:#B45309}
 .ai-red{background:#FDECEC;color:#C0392B}.ai-slate{background:#EEF2F7;color:#475569}
-.abt-full{flex:1 1 100%;max-width:100%;flex-direction:row;align-items:center;gap:12px;min-height:0;background:linear-gradient(135deg,#0284C7,#2E63E6);border:none}
+.abt-full{flex:1 1 100%;max-width:100%;flex-direction:row;align-items:center;gap:12px;min-height:0;background:linear-gradient(135deg,#2E63E6 0%,#34D399 115%);border:none;box-shadow:0 10px 22px -10px rgba(46,99,230,.55)}
 .abt-full .abt-ico{background:rgba(255,255,255,.22);color:#fff}
 .abt-full .abt-lbl{color:#fff;font-size:14.5px}
-.manual-btn{width:100%;background:linear-gradient(135deg,#0284C7,#2E63E6);border:none;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:14px;font-family:inherit}
-.recent-sec{background:#fff;border-radius:14px;border:.5px solid var(--border);overflow:hidden;margin-bottom:8px}
+.manual-btn{width:100%;background:linear-gradient(135deg,#2E63E6,#34D399);border:none;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:14px;font-family:inherit}
+.recent-sec{background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-bottom:8px;box-shadow:var(--sh-sm)}
 .recent-hdr{padding:10px 14px;font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.6px;border-bottom:.5px solid var(--border)}
 .ri{padding:11px 14px;border-bottom:.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
 .ri:last-child{border-bottom:none}
@@ -321,14 +323,14 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
 .rev-sku{font-size:12px;color:var(--t2);margin-bottom:3px;line-height:1.5}
 .rev-total{font-size:14px;font-weight:700;color:var(--text);border-top:.5px solid var(--border);padding-top:6px;margin-top:6px}
 /* BOTTOM NAV */
-.bnav{background:#fff;border-top:1px solid var(--border);padding:8px 10px;padding-bottom:calc(8px + var(--bs));display:flex;justify-content:space-around;flex-shrink:0}
+.bnav{background:#fff;border-top:1px solid var(--border);box-shadow:0 -6px 20px -12px rgba(11,18,32,.22);padding:8px 10px;padding-bottom:calc(8px + var(--bs));display:flex;justify-content:space-around;flex-shrink:0}
 .ni{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;border:none;background:none;padding:4px 10px;font-family:inherit}
 .ni-ico{font-size:22px;color:var(--t3)}
 .ni-lbl{font-size:10px;color:var(--t3);font-weight:500}
 .ni.act .ni-ico,.ni.act .ni-lbl{color:var(--blue)}
 /* MANUAL */
 .man-hero{border-radius:14px;padding:18px;margin-bottom:14px;text-align:center}
-.man-hero-blue{background:linear-gradient(135deg,#0284C7,#2E63E6)}
+.man-hero-blue{background:linear-gradient(135deg,#2E63E6,#34D399)}
 .man-hero-purple{background:linear-gradient(135deg,#6D28D9,#2E63E6)}
 .man-hero-ico{font-size:26px;margin-bottom:8px}
 .man-hero-ttl{color:#fff;font-size:16px;font-weight:600;margin-bottom:4px}
@@ -365,7 +367,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
   <div style="font-size:20px;font-weight:800;margin-bottom:10px">Usa la aplicación Aspery</div>
   <div style="font-size:14px;color:#9EC9E6;max-width:320px;line-height:1.5">Esta versión web ya no está disponible.<br>Descarga e instala la <b style="color:#fff">app Aspery</b> en tu teléfono para continuar con tu trabajo.</div>
   <div style="font-size:12px;color:#5b83a6;margin-top:26px">¿Dudas? Consulta a tu supervisor.</div>
-  <div style="font-size:11px;color:#5b83a6;margin-top:36px;font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em">SPGCONTROL · V2.1</div>
+  <div style="font-size:11px;color:#5b83a6;margin-top:36px;font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em">SPGCONTROL · V2.2</div>
 </div>
 <script>
 (function(){
@@ -385,45 +387,42 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
 </script>
 
 <!-- ══════ PANTALLA DE ENTRADA ANIMADA (Aspery) ══════ -->
-<div id="asp-splash" style="position:fixed;inset:0;z-index:100000;background:radial-gradient(120% 90% at 50% 20%,#15213B 0%,#0B1220 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity .5s ease">
-  <div style="position:relative;display:flex;flex-direction:column;align-items:center">
-    <svg class="asp-logo" width="92" height="92" viewBox="0 0 120 120"><defs><linearGradient id="aspSp" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2E63E6"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs><rect x="12" y="12" width="96" height="96" rx="28" fill="#0B1220" stroke="url(#aspSp)" stroke-width="7"/><text x="60" y="85" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-weight="700" font-size="72" fill="#fff">A</text></svg>
-    <div class="asp-word"><span class="ch">A</span><span class="ch">s</span><span class="ch">p</span><span class="ch">e</span><span class="ch">r</span><span class="ch">y</span><span class="asp-caret"></span></div>
+<div id="asp-splash" style="position:fixed;inset:0;z-index:100000;background:radial-gradient(120% 90% at 50% 18%,#1A2C4E 0%,#0B1220 62%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity .6s ease">
+  <div class="asp-stage">
+    <div class="asp-glow"></div>
+    <svg class="asp-logo" width="94" height="94" viewBox="0 0 120 120"><defs><linearGradient id="aspSp" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2E63E6"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs><rect x="12" y="12" width="96" height="96" rx="28" fill="#0B1220" stroke="url(#aspSp)" stroke-width="7"/><text x="60" y="85" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-weight="700" font-size="72" fill="#fff">A</text></svg>
+    <div class="asp-word">Aspery</div>
   </div>
   <div class="asp-foot2">
     <p class="asp-frase">Donde el campo se vuelve decisión.</p>
-    <div class="asp-ver">SPGCONTROL · V2.1</div>
+    <div class="asp-ver">SPGCONTROL · V2.2</div>
   </div>
 </div>
 <style>
-  .asp-logo{opacity:0;transform:translateY(46px);animation:aspRise .9s cubic-bezier(.2,.75,.2,1) forwards}
-  .asp-word{margin-top:18px;height:40px;display:flex;align-items:center;justify-content:center}
-  .asp-word .ch{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:38px;letter-spacing:-.02em;color:#fff;display:inline-block;opacity:0;transform:translateY(10px);animation:aspLetter .34s ease forwards}
-  .asp-word .ch:nth-child(1){animation-delay:.70s}.asp-word .ch:nth-child(2){animation-delay:.80s}.asp-word .ch:nth-child(3){animation-delay:.90s}.asp-word .ch:nth-child(4){animation-delay:1.0s}.asp-word .ch:nth-child(5){animation-delay:1.1s}.asp-word .ch:nth-child(6){animation-delay:1.2s}
-  .asp-caret{width:3px;height:30px;background:#34D399;margin-left:4px;border-radius:2px;opacity:0;animation:aspBlink 1s step-end .7s 4}
-  .asp-foot2{position:absolute;left:0;right:0;bottom:46px;padding:0 30px;text-align:center;opacity:0;animation:aspFade2 .7s ease 1.7s forwards}
+  .asp-stage{position:relative;display:flex;flex-direction:column;align-items:center}
+  .asp-glow{position:absolute;top:2px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(52,211,153,.22),rgba(46,99,230,.13) 45%,transparent 70%);filter:blur(8px);opacity:0;animation:aspGlow 1.3s ease .2s forwards;z-index:0}
+  .asp-logo{position:relative;z-index:1;opacity:0;transform:translateY(34px) scale(.86);animation:aspRise 1.05s cubic-bezier(.19,.73,.2,1) .15s forwards}
+  .asp-word{position:relative;z-index:1;margin-top:24px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:40px;color:#fff;opacity:0;filter:blur(10px);transform:translateY(6px);letter-spacing:.40em;padding-left:.40em;animation:aspWord 1.15s cubic-bezier(.2,.7,.15,1) 1.0s forwards}
+  .asp-foot2{position:absolute;left:0;right:0;bottom:54px;padding:0 30px;text-align:center;opacity:0;animation:aspFade2 .9s ease 2.2s forwards}
   .asp-frase{font-family:'IBM Plex Sans',sans-serif;font-size:14px;color:#AEBBD2;font-style:italic;margin:0}
   .asp-ver{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.14em;color:#5E6B82;margin-top:14px}
-  @keyframes aspRise{to{opacity:1;transform:translateY(0)}}
-  @keyframes aspLetter{to{opacity:1;transform:translateY(0)}}
+  @keyframes aspRise{to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes aspWord{to{opacity:1;filter:blur(0);transform:translateY(0);letter-spacing:.02em;padding-left:.02em}}
+  @keyframes aspGlow{to{opacity:1}}
   @keyframes aspFade2{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes aspBlink{0%,100%{opacity:1}50%{opacity:0}}
   #asp-splash.asp-hide{opacity:0;pointer-events:none}
 </style>
 <script>
-  // Ocultar el splash tras ~2.5s y quitarlo del DOM.
-  // IMPORTANTE: antes esto dependía SOLO del evento 'load'. Si un archivo
-  // se colgaba (señal mala, recurso lento), 'load' nunca llegaba y el app
-  // quedaba congelado en esta pantalla, sin forma de usarlo. Ahora hay un
-  // respaldo por tiempo: pase lo que pase, a los 7 s se quita.
+  // El splash dura ~4.5s (logo sube, "Aspery" se enfoca, frase aparece) y luego se va.
+  // Respaldo por tiempo: pase lo que pase, a los 9s se quita para no trabar el app.
   var _spFuera = false;
   function quitarSplash(){
     if(_spFuera) return; _spFuera = true;
     var sp=document.getElementById('asp-splash');
-    if(sp){ sp.classList.add('asp-hide'); setTimeout(function(){ if(sp&&sp.parentNode) sp.parentNode.removeChild(sp); }, 600); }
+    if(sp){ sp.classList.add('asp-hide'); setTimeout(function(){ if(sp&&sp.parentNode) sp.parentNode.removeChild(sp); }, 650); }
   }
-  window.addEventListener('load', function(){ setTimeout(quitarSplash, 2500); });
-  setTimeout(quitarSplash, 7000);   // respaldo: el app nunca se queda trabado aquí
+  window.addEventListener('load', function(){ setTimeout(quitarSplash, 4500); });
+  setTimeout(quitarSplash, 9000);
 </script>
 
 <div id="banner-update">
@@ -431,7 +430,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
   <button type="button" onclick="aplicarActualizacion()">Actualizar</button>
 </div>
 <div id="offline-bar"><p id="offline-txt"></p></div>
-<div id="ver-fija">SPGCONTROL · V2.1</div>
+<div id="ver-fija">SPGCONTROL · V2.2</div>
 
 <div id="app">
 
@@ -465,7 +464,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
       <input class="inp" id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password"/>
     </div>
     <button class="btn btn-dark" type="button" onclick="doLogin()">→ Ingresar</button>
-    <div class="ver-app">SPGCONTROL · V2.1</div>
+    <div class="ver-app">SPGCONTROL · V2.2</div>
   </div>
 </div>
 
@@ -945,7 +944,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
           <p style="font-size:16px;font-weight:700;color:#065F46">¡Todos tus relevos de hoy</p>
           <p style="font-size:16px;font-weight:700;color:#065F46;margin-bottom:6px">están almacenados!</p>
           <p style="font-size:13px;color:#047857" id="sy-ok-txt"></p>
-          <a href="https://forms.office.com/r/kgk54hh07D" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#0284C7;color:#fff;border-radius:12px;padding:14px 16px;text-decoration:none;font-size:14px;font-weight:600;margin-top:18px">
+          <a href="https://forms.office.com/r/kgk54hh07D" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#2E63E6;color:#fff;border-radius:12px;padding:14px 16px;text-decoration:none;font-size:14px;font-weight:600;margin-top:18px">
             <span style="font-size:22px">📝</span>
             <span style="text-align:left;line-height:1.3">Formulario Delivery STS<br><span style="font-size:11px;font-weight:400;opacity:.85">Rellenar formulario</span></span>
             <span style="font-size:18px;margin-left:auto">›</span>

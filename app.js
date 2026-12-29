@@ -3632,3 +3632,27 @@ window.addEventListener('load', function() {
 
   console.log('S2S Point v2.0 listo');
 });
+
+
+/* ===== Version visible (fuente unica). Para subir de version, cambia SOLO APP_VER. ===== */
+var APP_VER = '2.2';
+var APP_VER_LABEL = 'SPGCONTROL \u00b7 V' + APP_VER;
+function fijarVersion(){
+  try{
+    var els = document.querySelectorAll('#ver-fija, .ver-app, .asp-ver');
+    for(var i=0;i<els.length;i++){ if(els[i].textContent !== APP_VER_LABEL) els[i].textContent = APP_VER_LABEL; }
+  }catch(e){}
+}
+(function(){
+  function _arrancaVer(){
+    fijarVersion();
+    try{
+      var obs = new MutationObserver(function(){ fijarVersion(); });
+      var els = document.querySelectorAll('#ver-fija, .ver-app, .asp-ver');
+      for(var i=0;i<els.length;i++){ obs.observe(els[i], {childList:true, characterData:true, subtree:true}); }
+    }catch(e){}
+    setTimeout(fijarVersion, 1500); setTimeout(fijarVersion, 4000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', _arrancaVer);
+  else _arrancaVer();
+})();
