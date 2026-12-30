@@ -421,7 +421,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
     var sp=document.getElementById('asp-splash');
     if(sp){ sp.classList.add('asp-hide'); setTimeout(function(){ if(sp&&sp.parentNode) sp.parentNode.removeChild(sp); }, 650); }
   }
-  window.addEventListener('load', function(){ setTimeout(quitarSplash, 4500); });
+  window.addEventListener('load', function(){ try{ if(typeof snd==='function') setTimeout(function(){snd('start');},250); }catch(e){} setTimeout(quitarSplash, 4500); });
   setTimeout(quitarSplash, 9000);
 </script>
 
@@ -522,6 +522,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
         </div>
       </div>
       <div class="hdr-btns">
+        <button class="hdr-bell snd-btn" type="button" onclick="toggleSnd()" aria-label="Sonido" style="font-size:15px">🔊</button>
         <button class="hdr-bell" type="button" onclick="showAlertModal()" aria-label="Alertas">🔔<div class="bell-dot"></div></button>
         <button class="hdr-bell" type="button" onclick="G('s-manual-prom')" aria-label="Manual" style="font-size:15px">📖</button>
         <button class="hdr-bell" type="button" onclick="confirmarSalida()" aria-label="Cerrar sesion" style="font-size:15px">🔓</button>
@@ -908,6 +909,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
         <div><p class="hdr-user" id="mh-user"></p><p class="hdr-fecha" id="mh-fecha"></p></div>
       </div>
       <div class="hdr-btns">
+        <button class="hdr-bell snd-btn" type="button" onclick="toggleSnd()" aria-label="Sonido" style="font-size:15px">🔊</button>
         <button class="hdr-bell" type="button" onclick="G('s-manual-prom')" aria-label="Manual" style="font-size:15px">📖</button>
         <button class="hdr-bell" type="button" onclick="confirmarSalida()" aria-label="Cerrar sesion" style="font-size:15px">🔓</button>
       </div>
@@ -1268,6 +1270,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
 </div><!-- /app -->
 
 <script src="./config.js"></script>
+<script src="./snd.js"></script>
 <script src="./merc_pdv.js"></script>
 <script src="./ota.js"></script>
 <script>

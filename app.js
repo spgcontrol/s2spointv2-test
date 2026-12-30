@@ -2611,6 +2611,7 @@ function confirmarRelevo() {
     refreshHome();
   });
 
+  try{ if(typeof snd==='function') snd(REL_MODO==='si'?'success':'neutral'); }catch(e){}
   closeModal('m-revisar');
   resetRelevo();
   refreshHome();
@@ -4010,9 +4011,10 @@ function compartirMercWA(){
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 function guardarMercForm(ev){
-  if(_MF.atendido!=='si' && _MF.atendido!=='no'){ alert('Marca si el PDV fue atendido.'); return; }
-  if(_MF.atendido==='no' && !_MF.motivo){ alert('Selecciona el motivo.'); return; }
-  if(_MF.atendido==='si' && !(_MF.fotos||[]).length){ alert('Toma al menos 1 foto para guardar.'); return; }
+  if(_MF.atendido!=='si' && _MF.atendido!=='no'){ try{snd('error');}catch(e){} alert('Marca si el PDV fue atendido.'); return; }
+  if(_MF.atendido==='no' && !_MF.motivo){ try{snd('error');}catch(e){} alert('Selecciona el motivo.'); return; }
+  if(_MF.atendido==='si' && !(_MF.fotos||[]).length){ try{snd('error');}catch(e){} alert('Toma al menos 1 foto para guardar.'); return; }
+  try{ if(typeof snd==='function') snd(_MF.atendido==='si'?'success':'neutral'); }catch(e){}
   var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   var now=new Date();
   try{ var vals=_mercValsHoy(); var c=JSON.parse(JSON.stringify(_MF)); c.nFotos=(_MF.fotos||[]).length; c.fotos=[]; vals[_MF.cuc]=c; localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
@@ -4038,6 +4040,7 @@ function stopMercCam(){ try{ if(_MCAM_STREAM){ _MCAM_STREAM.getTracks().forEach(
 function cancelMercCam(){ stopMercCam(); G('s-merc-form'); renderMercForm(); }
 function capturarMercFoto(){
   var v=ge('mcam-video'); if(!v||!v.videoWidth) return;
+  try{ if(typeof snd==='function') snd('photo'); }catch(e){}
   var cv=document.createElement('canvas'); cv.width=v.videoWidth; cv.height=v.videoHeight;
   cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
   var raw=cv.toDataURL('image/jpeg',0.9);
