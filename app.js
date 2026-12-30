@@ -3903,7 +3903,7 @@ function _mercEG(){ return ['LIMA','AREQUIPA'].indexOf(_mercZona())>=0; }
 function abrirMercForm(cuc){
   var c=_mercClientes().filter(function(x){return String(x.cuc)===String(cuc);})[0]; if(!c) return;
   var vals=_mercValsHoy(); var prev=vals[cuc];
-  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {cuc:c.cuc,nombre:c.n,mercado:c.m,ciudad:c.c,tipo:c.t,atendido:'',motivo:'',motivoTxt:'',ejecucion:'',elementos:[],afiche:'',eg:{},fotoEjec:'',fotoAntes:'',fotoDespues:'',fotosExtra:[]};
+  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {cuc:c.cuc,nombre:c.n,mercado:c.m,ciudad:c.c,tipo:c.t,atendido:'',motivo:'',motivoTxt:'',ejecutado:[],elementos:[],afiche:'',egHayMand:'',egHayAdic:'',eg:{},fotoEjec:'',fotoAntes:'',fotoDespues:'',fotosExtra:[]};
   _MF.nombre=c.n; _MF.mercado=c.m; _MF.ciudad=c.c; _MF.tipo=c.t; _MF.cuc=c.cuc;
   var nm=ge('mform-nom'); if(nm) nm.textContent=c.n;
   var sb=ge('mform-sub'); if(sb) sb.textContent=(c.m||'')+' · '+(c.c||'');
@@ -3918,6 +3918,7 @@ function renderMercForm(){
   var card='background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:11px';
   var lbl='font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px';
   function pill(on,txt,onclick,col){ col=col||'var(--blue)'; return '<button onclick="'+onclick+'" style="border:1.5px solid '+(on?col:'var(--border)')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'var(--text)')+';border-radius:11px;font-weight:700;font-size:13.5px;padding:11px 12px;cursor:pointer;font-family:inherit;flex:1">'+txt+'</button>'; }
+  function chip(on,txt,onclick,col){ col=col||'var(--blue)'; return '<button onclick="'+onclick+'" style="border:1.5px solid '+(on?col:'var(--border)')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:18px;font-size:12.5px;font-weight:600;padding:8px 13px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+txt+'</button>'; }
   h+='<div style="'+card+'"><div style="'+lbl+'">¿PDV atendido?</div><div style="display:flex;gap:9px">';
   h+= pill(_MF.atendido==='si','✅ Sí, atendido',"_mfSet('atendido','si')",'#16A34A');
   h+= pill(_MF.atendido==='no','⛔ No',"_mfSet('atendido','no')",'#DC2626');
@@ -3931,26 +3932,27 @@ function renderMercForm(){
     if(_MF.motivo==='OTROS') h+='<input class="inp" style="margin-top:9px" placeholder="Especifica el motivo" value="'+(_MF.motivoTxt||'').replace(/"/g,'&quot;')+'" oninput="_MF.motivoTxt=this.value">';
     h+='</div>';
   } else if(_MF.atendido==='si'){
-    h+='<div style="'+card+'"><div style="'+lbl+'">Ejecución dada</div><div style="display:flex;flex-direction:column;gap:8px">';
-    h+= '<button onclick="_mfSet(\'ejecucion\',\'VENTANA\')" style="text-align:left;border:1.5px solid '+(_MF.ejecucion==='VENTANA'?'var(--blue)':'var(--border)')+';background:'+(_MF.ejecucion==='VENTANA'?'var(--blue-l)':'#fff')+';color:var(--text);border-radius:11px;font-weight:600;font-size:13.5px;padding:11px 13px;cursor:pointer;font-family:inherit">'+(_MF.ejecucion==='VENTANA'?'● ':'○ ')+'Ventana</button>';
-    if(_mercAereos()) h+= '<button onclick="_mfSet(\'ejecucion\',\'VENTANA_AEREOS\')" style="text-align:left;border:1.5px solid '+(_MF.ejecucion==='VENTANA_AEREOS'?'var(--blue)':'var(--border)')+';background:'+(_MF.ejecucion==='VENTANA_AEREOS'?'var(--blue-l)':'#fff')+';color:var(--text);border-radius:11px;font-weight:600;font-size:13.5px;padding:11px 13px;cursor:pointer;font-family:inherit">'+(_MF.ejecucion==='VENTANA_AEREOS'?'● ':'○ ')+'Ventana + Elementos Aéreos</button>';
+    h+='<div style="'+card+'"><div style="'+lbl+'">¿Qué ejecutaste hoy?</div><div style="display:flex;flex-wrap:wrap;gap:7px">';
+    _ejecOpc().forEach(function(e,i){ h+= chip(_MF.ejecutado.indexOf(e)>=0, e, "_mfTogEjec("+i+")"); });
     h+='</div></div>';
-    h+='<div style="'+card+'"><div style="'+lbl+'">Elementos exhibidos</div><div style="display:flex;flex-wrap:wrap;gap:7px">';
-    MERC_ELEMENTOS.forEach(function(e,i){ var on=_MF.elementos.indexOf(e)>=0; h+='<button onclick="_mfTogEl('+i+')" style="border:1.5px solid '+(on?'var(--blue)':'var(--border)')+';background:'+(on?'var(--blue)':'#fff')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:18px;font-size:12.5px;font-weight:600;padding:8px 13px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+e+'</button>'; });
+    h+='<div style="'+card+'"><div style="'+lbl+'">¿Qué materiales tiene el cliente?</div><div style="display:flex;flex-wrap:wrap;gap:7px">';
+    MERC_ELEMENTOS.forEach(function(e,i){ h+= chip(_MF.elementos.indexOf(e)>=0, e, "_mfTogEl("+i+")"); });
     h+='</div></div>';
     h+='<div style="'+card+'"><div style="'+lbl+'">Afiche</div><div style="display:flex;gap:9px">';
-    h+= pill(_MF.afiche==='si','Sí',"_mfSet('afiche','si')");
-    h+= pill(_MF.afiche==='no','No',"_mfSet('afiche','no')");
+    h+= pill(_MF.afiche==='si','Sí',"_mfSet('afiche','si')"); h+= pill(_MF.afiche==='no','No',"_mfSet('afiche','no')");
     h+='</div></div>';
     if(_mercEG()){
-      var nm=0,na=0; EG_MANDATORIOS.forEach(function(e){if(_MF.eg['m|'+e])nm++;}); EG_ADICIONALES.forEach(function(e){if(_MF.eg['a|'+e])na++;});
-      h+='<div style="'+card+'"><div style="'+lbl+'">Plan Exhibe &amp; Gana — SKUs exhibidos</div>';
-      h+='<div style="font-size:11.5px;color:var(--t3);margin:-4px 0 9px">Mandatorios '+nm+'/15 · Adicionales '+na+'/6</div>';
-      h+='<div style="font-size:11px;font-weight:700;color:var(--t2);margin-bottom:6px">MANDATORIOS</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">';
-      EG_MANDATORIOS.forEach(function(e,i){ var on=_MF.eg['m|'+e]; h+='<button onclick="_mfTogEG(\'m\','+i+')" style="border:1px solid '+(on?'#16A34A':'var(--border)')+';background:'+(on?'#E7F6EC':'#fff')+';color:'+(on?'#15803d':'var(--t2)')+';border-radius:16px;font-size:11.5px;font-weight:600;padding:6px 10px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+e+'</button>'; });
-      h+='</div><div style="font-size:11px;font-weight:700;color:var(--t2);margin-bottom:6px">ADICIONALES</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
-      EG_ADICIONALES.forEach(function(e,i){ var on=_MF.eg['a|'+e]; h+='<button onclick="_mfTogEG(\'a\','+i+')" style="border:1px solid '+(on?'#16A34A':'var(--border)')+';background:'+(on?'#E7F6EC':'#fff')+';color:'+(on?'#15803d':'var(--t2)')+';border-radius:16px;font-size:11.5px;font-weight:600;padding:6px 10px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+e+'</button>'; });
-      h+='</div></div>';
+      h+='<div style="'+card+'"><div style="'+lbl+'">Plan Exhibe &amp; Gana — quiebres</div>';
+      h+='<div style="font-size:11.5px;color:var(--t3);margin:-4px 0 10px">Marca SOLO los SKUs que el cliente NO tiene (en quiebre). El resto se asume exhibido.</div>';
+      h+='<div style="font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:7px">¿Algún SKU mandatorio en quiebre?</div><div style="display:flex;gap:9px;margin-bottom:'+(_MF.egHayMand==='si'?'10px':'2px')+'">';
+      h+= pill(_MF.egHayMand==='si','Sí',"_mfSetEgHay('Mand','si')",'#DC2626'); h+= pill(_MF.egHayMand==='no','No',"_mfSetEgHay('Mand','no')",'#16A34A');
+      h+='</div>';
+      if(_MF.egHayMand==='si'){ h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'; EG_MANDATORIOS.forEach(function(e,i){ h+= chip(_MF.eg['m|'+e],e,"_mfTogEG('m',"+i+")",'#DC2626'); }); h+='</div>'; }
+      h+='<div style="font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:7px">¿Algún SKU adicional en quiebre?</div><div style="display:flex;gap:9px;margin-bottom:'+(_MF.egHayAdic==='si'?'10px':'0')+'">';
+      h+= pill(_MF.egHayAdic==='si','Sí',"_mfSetEgHay('Adic','si')",'#DC2626'); h+= pill(_MF.egHayAdic==='no','No',"_mfSetEgHay('Adic','no')",'#16A34A');
+      h+='</div>';
+      if(_MF.egHayAdic==='si'){ h+='<div style="display:flex;flex-wrap:wrap;gap:6px">'; EG_ADICIONALES.forEach(function(e,i){ h+= chip(_MF.eg['a|'+e],e,"_mfTogEG('a',"+i+")",'#DC2626'); }); h+='</div>'; }
+      h+='</div>';
     }
     var totF=(_MF.fotoEjec?1:0)+(_MF.fotoAntes?1:0)+(_MF.fotoDespues?1:0)+((_MF.fotosExtra||[]).length);
     h+='<div style="'+card+'"><div style="'+lbl+'">Fotos · cámara del app, marca de agua ('+totF+'/5)</div>';
@@ -3976,18 +3978,63 @@ function _mercMiniReporte(){
   L.push('🏪 '+_MF.nombre); L.push('📍 '+_MF.mercado+' · '+_MF.ciudad); L.push('📅 '+fmtS(APP_FECHA));
   if(_MF.atendido==='no'){ L.push('⛔ *NO ATENDIDO* — '+(_MF.motivo==='OTROS'?('Otros: '+(_MF.motivoTxt||'')):(_MF.motivo==='NO PERMITE'?'No permite mercaderismo':'Cerrado'))); return L.join('\n'); }
   L.push('✅ *ATENDIDO*');
-  L.push('• Ejecución: '+(_MF.ejecucion==='VENTANA_AEREOS'?'Ventana + Elementos Aéreos':'Ventana'));
-  L.push('• Elementos: '+(_MF.elementos.length?_MF.elementos.join(', '):'—'));
-  L.push('• Afiche: '+(_MF.afiche==='si'?'Sí':'No'));
-  if(_mercEG()){ var m=EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).length; var a=EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).length; L.push('• E&G: '+m+'/15 mandatorios · '+a+'/6 adicionales'); }
+  L.push('• Ejecutado: '+((_MF.ejecutado||[]).length?_MF.ejecutado.join(', '):'—'));
+  L.push('• Materiales del cliente: '+((_MF.elementos||[]).length?_MF.elementos.join(', '):'—'));
+  L.push('• Afiche: '+(_MF.afiche==='si'?'Sí':(_MF.afiche==='no'?'No':'—')));
+  if(_mercEG()){
+    var qm=EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];});
+    var qa=EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];});
+    if(qm.length||qa.length){ var p='• E&G quiebres:'; if(qm.length)p+=' Mandatorios ('+qm.join(', ')+')'; if(qa.length)p+=(qm.length?' · ':' ')+'Adicionales ('+qa.join(', ')+')'; L.push(p); }
+    else L.push('• E&G: sin quiebres');
+  }
   return L.join('\n');
 }
 function compartirMercWA(){
   var txt=_mercMiniReporte();
+  var fotos=[]; if(_MF.fotoEjec)fotos.push(_MF.fotoEjec); if(_MF.fotoAntes)fotos.push(_MF.fotoAntes); if(_MF.fotoDespues)fotos.push(_MF.fotoDespues); (_MF.fotosExtra||[]).forEach(function(f){fotos.push(f);});
+  try{
+    if(navigator.share && navigator.canShare){
+      var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
+      if(files.length && navigator.canShare({files:files})){ navigator.share({text:txt, files:files}).catch(function(){}); return; }
+    }
+  }catch(e){}
+  if(esNativo() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem && Capacitor.Plugins.Share && fotos.length){
+    var FS=Capacitor.Plugins.Filesystem, SH=Capacitor.Plugins.Share; var uris=[], pend=fotos.length;
+    fotos.forEach(function(d,idx){ var b64=(String(d).split(',')[1]||''); FS.writeFile({path:'merc_'+Date.now()+'_'+idx+'.jpg',data:b64,directory:'CACHE'}).then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(SH,txt,uris);}).catch(function(){ if(--pend===0)_mercShareUris(SH,txt,uris);}); });
+    return;
+  }
   if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; }
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
-function guardarMercForm(ev){ alert('Guardado (Sheets + Firebase) — siguiente etapa.'); }
+function guardarMercForm(ev){
+  if(_MF.atendido!=='si' && _MF.atendido!=='no'){ alert('Marca si el PDV fue atendido.'); return; }
+  if(_MF.atendido==='no' && !_MF.motivo){ alert('Selecciona el motivo.'); return; }
+  if(_MF.atendido==='si'){
+    if(!(_MF.ejecutado||[]).length){ alert('Marca qué ejecutaste hoy.'); return; }
+    if(!_MF.fotoEjec){ alert('Toma la foto de ejecución (es obligatoria).'); return; }
+  }
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
+  var now=new Date();
+  try{ var vals=_mercValsHoy(); vals[_MF.cuc]=JSON.parse(JSON.stringify(_MF)); localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
+  var fotos=[]; if(_MF.fotoEjec)fotos.push({t:'ejecucion',d:_MF.fotoEjec}); if(_MF.fotoAntes)fotos.push({t:'antes',d:_MF.fotoAntes}); if(_MF.fotoDespues)fotos.push({t:'despues',d:_MF.fotoDespues}); (_MF.fotosExtra||[]).forEach(function(f,i){fotos.push({t:'extra'+(i+1),d:f});});
+  var payload={
+    accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(),
+    usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA,
+    hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),
+    cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo,
+    atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'',
+    ejecutado:(_MF.ejecutado||[]).join(' | '), materiales:(_MF.elementos||[]).join(' | '), afiche:_MF.afiche||'',
+    eg_quiebre_mand:EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).join(' | '),
+    eg_quiebre_adic:EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).join(' | '),
+    fotos:fotos
+  };
+  gasPost(payload, function(ok){
+    if(!ok){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
+    if(btn){ btn.disabled=false; btn.textContent=ok?'✓ Guardado':'✓ Guardado (se enviará con conexión)'; }
+    renderMercHome();
+    setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 950);
+  });
+}
 
 function _mercFlushPend(){ /* cola de pendientes MERC: se completa con el guardado (etapa B) */ }
 
@@ -4105,3 +4152,9 @@ function _mercFlushPend(){
     var item=q[i++]; gasPost(item, function(ok){ if(!ok) rest.push(item); next(); });
   })();
 }
+
+/* ── MERC form helpers (ejecución multi + E&G quiebre + share files) ── */
+function _ejecOpc(){ var o=['Ventana con cinta Neko','Ventana con cinta Johnson Baby','Ventana multimarca']; if(_mercAereos()) o.push('Elementos aéreos'); return o; }
+function _mfTogEjec(i){ var o=_ejecOpc(); var e=o[i]; if(!e)return; if(!_MF.ejecutado)_MF.ejecutado=[]; var k=_MF.ejecutado.indexOf(e); if(k>=0)_MF.ejecutado.splice(k,1); else _MF.ejecutado.push(e); renderMercForm(); }
+function _mfSetEgHay(tipo,v){ _MF['egHay'+tipo]=v; if(v==='no'){ var pre=tipo==='Mand'?'m|':'a|'; Object.keys(_MF.eg||{}).forEach(function(key){ if(key.indexOf(pre)===0) delete _MF.eg[key]; }); } renderMercForm(); }
+function _dataURLtoFile(d,name){ try{ var arr=String(d).split(','); var mime=(arr[0].match(/:(.*?);/)||[])[1]||'image/jpeg'; var bin=atob(arr[1]); var n=bin.length; var u8=new Uint8Array(n); while(n--)u8[n]=bin.charCodeAt(n); return new File([u8],name,{type:mime}); }catch(e){ return null; } }
