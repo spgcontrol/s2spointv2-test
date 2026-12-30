@@ -56,7 +56,12 @@ function snd(ev){
 /* interruptor de silencio (en el header) */
 function _sndRefreshBtns(){ var on=_sndOn(); try{ document.querySelectorAll('.snd-btn').forEach(function(b){ b.textContent=on?'🔊':'🔇'; }); }catch(e){} }
 function toggleSnd(){ var on=!_sndOn(); _sndSet(on); _sndRefreshBtns(); if(on){ _sndInit(); if(_AC&&_AC.state==='suspended'){try{_AC.resume();}catch(e){}} snd('tap'); } }
-/* desbloqueo de autoplay en el primer gesto */
-(function(){ function unlock(){ _sndInit(); if(_AC&&_AC.state==='suspended'){try{_AC.resume();}catch(e){}} document.removeEventListener('touchstart',unlock); document.removeEventListener('click',unlock); }
-  document.addEventListener('touchstart',unlock,{passive:true}); document.addEventListener('click',unlock); })();
+/* tap sutil en CADA boton (promotor + mercaderista) + desbloqueo de autoplay */
+document.addEventListener('pointerdown', function(e){
+  try{
+    _sndInit(); if(_AC&&_AC.state==='suspended'){ try{_AC.resume();}catch(_e){} }
+    var b = e.target && e.target.closest ? e.target.closest('button,[onclick],[role=button]') : null;
+    if(b && !b.hasAttribute('data-nosnd')) snd('tap');
+  }catch(_e){}
+}, {passive:true});
 try{ _sndRefreshBtns(); }catch(e){}
