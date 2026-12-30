@@ -3984,10 +3984,11 @@ function _mercMiniReporte(){
   L.push('• Materiales del cliente: '+((_MF.elementos||[]).length?_MF.elementos.join(', '):'—'));
   L.push('• Afiche: '+(_MF.afiche==='si'?'Sí':(_MF.afiche==='no'?'No':'—')));
   if(_mercEG()){
+    var nm=EG_MANDATORIOS.length, na=EG_ADICIONALES.length;
     var qm=EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];});
     var qa=EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];});
-    if(qm.length||qa.length){ var p='• E&G quiebres:'; if(qm.length)p+=' Mandatorios ('+qm.join(', ')+')'; if(qa.length)p+=(qm.length?' · ':' ')+'Adicionales ('+qa.join(', ')+')'; L.push(p); }
-    else L.push('• E&G: sin quiebres');
+    L.push('• E&G Mandatorios: '+(nm-qm.length)+' de '+nm+(qm.length?(' ⚠️ quiebre: '+qm.join(', ')):''));
+    L.push('• E&G Adicionales: '+(na-qa.length)+' de '+na+(qa.length?(' ⚠️ quiebre: '+qa.join(', ')):''));
   }
   return L.join('\n');
 }
@@ -4024,19 +4025,9 @@ function guardarMercForm(ev){
   setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 800);
 }
 
-function _mercFlushPend(){ /* cola de pendientes MERC: se completa con el guardado (etapa B) */ }
 
 /* ════════════ MERCADERISTA · CÁMARA + GUARDADO + COMPARTIR (Etapa C) ════════════ */
 var _MCAM_TIPO='', _MCAM_STREAM=null, _MCAM_F='', _MCAM_H='', _MCAM_LAT='', _MCAM_LNG='';
-function mercFoto(tipo){
-  var tot=(_MF.fotoEjec?1:0)+(_MF.fotoAntes?1:0)+(_MF.fotoDespues?1:0)+((_MF.fotosExtra||[]).length);
-  if(tipo==='extra' && tot>=5){ alert('Máximo 5 fotos.'); return; }
-  _MCAM_TIPO=tipo;
-  var lbl=ge('mcam-label'); if(lbl) lbl.textContent=(tipo==='ejec'?'Foto de ejecución':(tipo==='antes'?'Antes de ejecución':(tipo==='despues'?'Después':'Foto adicional')));
-  _MCAM_LAT=''; _MCAM_LNG='';
-  try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(p){ _MCAM_LAT=p.coords.latitude.toFixed(5); _MCAM_LNG=p.coords.longitude.toFixed(5); }, function(){}, {enableHighAccuracy:true,timeout:6000}); }catch(e){}
-  G('s-merc-cam'); startMercCam();
-}
 function startMercCam(){
   var v=ge('mcam-video'); if(!v) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert('Este equipo no permite abrir la cámara.'); G('s-merc-form'); return; }
@@ -4074,57 +4065,10 @@ function _mercWM(dataURL, cb){
   img.onerror=function(){ cb(dataURL); };
   img.src=dataURL;
 }
-function _mercDelExtra(i){ if(_MF.fotosExtra) _MF.fotosExtra.splice(i,1); renderMercForm(); }
-function compartirMercWA(){
-  var txt=_mercMiniReporte();
-  var fotos=[]; if(_MF.fotoEjec)fotos.push(_MF.fotoEjec); if(_MF.fotoAntes)fotos.push(_MF.fotoAntes); if(_MF.fotoDespues)fotos.push(_MF.fotoDespues); (_MF.fotosExtra||[]).forEach(function(f){fotos.push(f);});
-  if(esNativo() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem && Capacitor.Plugins.Share && fotos.length){
-    var FS=Capacitor.Plugins.Filesystem, SH=Capacitor.Plugins.Share;
-    var uris=[], pend=fotos.length;
-    fotos.forEach(function(d,idx){
-      var b64=(String(d).split(',')[1]||'');
-      FS.writeFile({path:'merc_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
-        .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(SH,txt,uris); })
-        .catch(function(){ if(--pend===0)_mercShareUris(SH,txt,uris); });
-    });
-    return;
-  }
-  if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; }
-  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
-}
 function _mercShareUris(SH,txt,uris){
   if(!uris.length){ SH.share({text:txt}).catch(function(){}); return; }
   SH.share({text:txt, files:uris, dialogTitle:'Enviar gestión de PDV'})
     .catch(function(){ SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'}).catch(function(){ SH.share({text:txt}).catch(function(){}); }); });
-}
-function guardarMercForm(ev){
-  if(_MF.atendido!=='si' && _MF.atendido!=='no'){ alert('Marca si el PDV fue atendido.'); return; }
-  if(_MF.atendido==='no' && !_MF.motivo){ alert('Selecciona el motivo.'); return; }
-  if(_MF.atendido==='si'){
-    if(!_MF.ejecucion){ alert('Selecciona la ejecución dada.'); return; }
-    if(!_MF.fotoEjec){ alert('Toma la foto de ejecución (es obligatoria).'); return; }
-  }
-  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
-  var now=new Date();
-  try{ var vals=_mercValsHoy(); vals[_MF.cuc]=JSON.parse(JSON.stringify(_MF)); localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
-  var fotos=[]; if(_MF.fotoEjec)fotos.push({t:'ejecucion',d:_MF.fotoEjec}); if(_MF.fotoAntes)fotos.push({t:'antes',d:_MF.fotoAntes}); if(_MF.fotoDespues)fotos.push({t:'despues',d:_MF.fotoDespues}); (_MF.fotosExtra||[]).forEach(function(f,i){fotos.push({t:'extra'+(i+1),d:f});});
-  var payload={
-    accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(),
-    usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA,
-    hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),
-    cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo,
-    atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'',
-    ejecucion:_MF.ejecucion||'', elementos:(_MF.elementos||[]).join(' | '), afiche:_MF.afiche||'',
-    eg_mandatorios:EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).join(' | '),
-    eg_adicionales:EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).join(' | '),
-    fotos:fotos
-  };
-  gasPost(payload, function(ok){
-    if(!ok){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
-    if(btn){ btn.disabled=false; btn.textContent=ok?'✓ Guardado':'✓ Guardado (se enviará con conexión)'; }
-    renderMercHome();
-    setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 950);
-  });
 }
 function _mercFlushPend(){
   var q; try{ q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); }catch(e){ return; }
