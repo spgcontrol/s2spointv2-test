@@ -148,6 +148,9 @@ function norm(s) {
 function esSup(u) {
   return !!(u && (u.indexOf('SUP') === 0 || u === 'USUARIOPRUEBA'));
 }
+function esMerc(u) {
+  return !!(u && u.indexOf('MERC') === 0);
+}
 
 function showErr(msg) {
   var e = ge('lerr');
@@ -192,6 +195,7 @@ function G(id) {
   if (scr) scr.classList.add('on');
   ubicarSelloVersion(scr);
   if (id !== 's-marca-cam')   stopMarcaCam();
+  if (id !== 's-merc-cam' && typeof stopMercCam==='function') stopMercCam();
   if (id === 's-distdia')     initDD();
   if (id === 's-stock')       initStock();
   if (id === 's-marca-cam')   initMarcaCam();
@@ -428,8 +432,8 @@ function cargarNombreUsuario(){
       var full=(nom+' '+ape).trim();
       if(!full) return;
       try{ localStorage.setItem('s2s_nombre_'+APP_USER, full); }catch(e){}
-      var hu=ge('h-user'); if(hu) hu.textContent=full;
-      var av=ge('h-av'); if(av) av.textContent=_inicialesNom(full);
+      ['h-user','mh-user'].forEach(function(id){ var e=ge(id); if(e) e.textContent=full; });
+      ['h-av','mh-av'].forEach(function(id){ var e=ge(id); if(e) e.textContent=_inicialesNom(full); });
     }).catch(function(){});
   }catch(e){}
 }
@@ -583,6 +587,7 @@ function doLogin() {
 
 function confirmLogin() {
   if (APP_IS_SUP) { supRedirect(); return; }   // supervisión migrada al dashboard web
+  if (esMerc(APP_USER)) { confirmLoginMerc(); return; }   // rol mercaderista
   loadHist();
   APP_DD = loadDD();
   cargarEstructuraFFVV();
@@ -3812,4 +3817,291 @@ function _prFlushPend(){
     fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:pend[docId]})})
       .then(function(r){ if(r.status===200){ try{ var p=JSON.parse(localStorage.getItem('s2s_promopend')||'{}'); delete p[docId]; localStorage.setItem('s2s_promopend',JSON.stringify(p)); }catch(e){} } }).catch(function(){});
   });
+}
+
+/* ════════════════ ROL MERCADERISTA (Fase 5) ════════════════ */
+function _mercGrupos(){ return (typeof MERC_MAP!=='undefined' ? (MERC_MAP[APP_USER]||[]) : []); }
+function _mercClientes(){
+  var out=[]; _mercGrupos().forEach(function(g){ if(typeof MERC_PDV!=='undefined' && MERC_PDV[g]) out=out.concat(MERC_PDV[g]); });
+  return out;
+}
+function _mercValsHoy(){
+  try{ return JSON.parse(localStorage.getItem('s2s_merc_'+APP_USER+'_'+APP_FECHA)||'{}')||{}; }catch(e){ return {}; }
+}
+function confirmLoginMerc(){
+  var zona=(typeof MERC_ZONA_LBL!=='undefined' && MERC_ZONA_LBL[APP_USER])?MERC_ZONA_LBL[APP_USER]:APP_USER;
+  var nomCache=''; try{ nomCache=localStorage.getItem('s2s_nombre_'+APP_USER)||''; }catch(e){}
+  var av=ge('mh-av'); if(av) av.textContent=nomCache?_inicialesNom(nomCache):APP_USER.slice(0,2);
+  var hu=ge('mh-user'); if(hu) hu.textContent=nomCache||APP_USER;
+  cargarNombreUsuario();
+  var hf=ge('mh-fecha'); if(hf) hf.textContent=fmtS(APP_FECHA);
+  var mz=ge('mh-zona'); if(mz) mz.textContent=zona;
+  renderMercHome();
+  iniciarAutoSync();
+  try{ _mercFlushPend(); }catch(e){}
+  G('s-merc-home');
+}
+function renderMercHome(){
+  var cli=_mercClientes(); var vals=_mercValsHoy(); var keys=Object.keys(vals);
+  var ges=keys.length;
+  var at=keys.filter(function(k){ return vals[k] && vals[k].atendido==='si'; }).length;
+  var ef=ges?Math.round(at/ges*100):0;
+  var S=function(id,v){ var e=ge(id); if(e) e.textContent=v; };
+  S('mh-tot',cli.length); S('mh-ges',ges); S('mh-at',at); S('mh-ef',ef+'%');
+  var bar=ge('mh-efbar'); if(bar) bar.style.width=ef+'%';
+  var rc=ge('mh-recent'); if(!rc) return;
+  if(!keys.length){ rc.innerHTML='<div class="empty-state">Sin gestiones aún</div>'; return; }
+  var h=''; keys.slice(-6).reverse().forEach(function(k){
+    var v=vals[k]; var ok=v.atendido==='si';
+    h+='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:.5px solid var(--border)">';
+    h+= '<span style="font-size:16px">'+(ok?'✅':'⛔')+'</span>';
+    h+= '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(v.nombre||k)+'</div><div style="font-size:11px;color:var(--t3)">'+(v.mercado||'')+'</div></div>';
+    h+='</div>';
+  });
+  rc.innerHTML=h;
+}
+function abrirMercPDV(){
+  G('s-merc-pdv');
+  var sub=ge('mpdv-sub'); if(sub) sub.textContent=(typeof MERC_ZONA_LBL!=='undefined'&&MERC_ZONA_LBL[APP_USER])||APP_USER;
+  _mercPdvRender('');
+}
+function buscarMercPDV(q){ _mercPdvRender(q); }
+function _mercPdvRender(q){
+  var cont=ge('mpdv-cont'); if(!cont) return;
+  var cli=_mercClientes(); var vals=_mercValsHoy();
+  q=String(q||'').trim().toUpperCase();
+  var list=q?cli.filter(function(c){ return (c.n||'').toUpperCase().indexOf(q)>=0 || (c.m||'').toUpperCase().indexOf(q)>=0; }):cli;
+  var h='';
+  h+='<div class="fld srch-wrap"><span class="srch-ico">🔍</span><input class="srch" id="mpdv-q" placeholder="Buscar PDV por nombre o mercado..." oninput="buscarMercPDV(this.value)" value="'+q.replace(/"/g,'&quot;')+'"></div>';
+  h+='<div style="font-size:12px;color:var(--t2);margin:4px 2px 10px">'+list.length+' de '+cli.length+' PDV · '+Object.keys(vals).length+' gestionados hoy</div>';
+  if(!list.length){ h+='<div class="empty-state" style="padding:24px">Sin resultados.</div>'; cont.innerHTML=h; return; }
+  list.slice(0,80).forEach(function(c){
+    var done=vals[c.cuc]; var ok=done&&done.atendido==='si';
+    var chip=done?'<span style="font-size:10.5px;font-weight:700;color:'+(ok?'#16A34A':'#DC2626')+';background:'+(ok?'#E7F6EC':'#FEE2E2')+';padding:3px 8px;border-radius:14px;white-space:nowrap">'+(ok?'Atendido':'No atend.')+'</span>':'';
+    h+='<button class="abt" style="flex-direction:row;align-items:center;min-height:0;width:100%;max-width:100%;margin-bottom:8px;gap:11px" onclick="abrirMercForm(\''+String(c.cuc).replace(/'/g,'')+'\')">';
+    h+= '<div class="abt-ico ai-blue" style="width:36px;height:36px;font-size:16px">🏪</div>';
+    h+= '<div style="flex:1;min-width:0;text-align:left"><div style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(c.n||'')+'</div><div style="font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(c.m||'')+' · '+(c.c||'')+'</div></div>';
+    h+= chip;
+    h+='</button>';
+  });
+  if(list.length>80) h+='<div style="font-size:11px;color:var(--t3);text-align:center;padding:8px">Mostrando 80. Busca para afinar.</div>';
+  cont.innerHTML=h;
+}
+/* ── Catálogo E&G (cartilla Nov–Dic 2026) ── */
+var EG_MANDATORIOS=['Shampoo Original Display 25ml','Shampoo Manzanilla Display 25ml','Shampoo Original 100ml','Shampoo Original 200ml','Jabón Baby Glicerina 80gr','Aceite Original 50ml','Listerine Cool Mint 180ml','Listerine Cool Mint Zero 180ml','Jabón Adultos Original 110gr (docena)','Neko Extra Protección 75gr','Neko Extra Protección 110gr','Neko Extra Suave 75gr','Neko Extra Suave 110gr','SiempreLibre Especial 12U','Neko Avena 110gr'];
+var EG_ADICIONALES=['Jabón Baby Original 75gr','Aceite Original 100ml','Shampoo Manzanilla 100ml','Listerine Cool Mint 500ml','Listerine Total Care 180ml','Doypack Johnsons Baby 180ml'];
+var MERC_ELEMENTOS=['Ganchera Aérea Multimarca','Ganchera Ristra Shampoo','Ganchera Ristra Jabón','Cajita Multimarca Mesón','Otros'];
+var _MF=null;
+function _mercZona(){
+  var g=(_mercGrupos()[0]||'');
+  if(g.indexOf('LIM')===0) return 'LIMA';
+  var M={AQP:'AREQUIPA',PIU:'PIURA',SUR:'SUR CHICO',CHI:'CHICLAYO',TRU:'TRUJILLO',HUA:'HUANCAYO',IQU:'IQUITOS',CUS:'CUSCO',TAR:'TARAPOTO',PUC:'PUCALLPA'};
+  return M[g]||g;
+}
+function _mercAereos(){ return ['LIMA','AREQUIPA','PIURA'].indexOf(_mercZona())>=0; }
+function _mercEG(){ return ['LIMA','AREQUIPA'].indexOf(_mercZona())>=0; }
+function abrirMercForm(cuc){
+  var c=_mercClientes().filter(function(x){return String(x.cuc)===String(cuc);})[0]; if(!c) return;
+  var vals=_mercValsHoy(); var prev=vals[cuc];
+  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {cuc:c.cuc,nombre:c.n,mercado:c.m,ciudad:c.c,tipo:c.t,atendido:'',motivo:'',motivoTxt:'',ejecucion:'',elementos:[],afiche:'',eg:{},fotoEjec:'',fotoAntes:'',fotoDespues:'',fotosExtra:[]};
+  _MF.nombre=c.n; _MF.mercado=c.m; _MF.ciudad=c.c; _MF.tipo=c.t; _MF.cuc=c.cuc;
+  var nm=ge('mform-nom'); if(nm) nm.textContent=c.n;
+  var sb=ge('mform-sub'); if(sb) sb.textContent=(c.m||'')+' · '+(c.c||'');
+  G('s-merc-form'); renderMercForm();
+}
+function _mfSet(k,v){ _MF[k]=v; renderMercForm(); }
+function _mfTogEl(i){ var e=MERC_ELEMENTOS[i]; var k=_MF.elementos.indexOf(e); if(k>=0)_MF.elementos.splice(k,1); else _MF.elementos.push(e); renderMercForm(); }
+function _mfTogEG(tipo,i){ var arr=tipo==='m'?EG_MANDATORIOS:EG_ADICIONALES; var e=arr[i]; var key=tipo+'|'+e; if(_MF.eg[key]) delete _MF.eg[key]; else _MF.eg[key]=1; renderMercForm(); }
+function renderMercForm(){
+  var cont=ge('mform-cont'); if(!cont||!_MF) return;
+  var h='';
+  var card='background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:11px';
+  var lbl='font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px';
+  function pill(on,txt,onclick,col){ col=col||'var(--blue)'; return '<button onclick="'+onclick+'" style="border:1.5px solid '+(on?col:'var(--border)')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'var(--text)')+';border-radius:11px;font-weight:700;font-size:13.5px;padding:11px 12px;cursor:pointer;font-family:inherit;flex:1">'+txt+'</button>'; }
+  h+='<div style="'+card+'"><div style="'+lbl+'">¿PDV atendido?</div><div style="display:flex;gap:9px">';
+  h+= pill(_MF.atendido==='si','✅ Sí, atendido',"_mfSet('atendido','si')",'#16A34A');
+  h+= pill(_MF.atendido==='no','⛔ No',"_mfSet('atendido','no')",'#DC2626');
+  h+='</div></div>';
+  if(_MF.atendido==='no'){
+    h+='<div style="'+card+'"><div style="'+lbl+'">Motivo</div><div style="display:flex;flex-direction:column;gap:8px">';
+    [['CERRADO','Cerrado'],['NO PERMITE','No permite mercaderismo'],['OTROS','Otros']].forEach(function(m){
+      h+= '<button onclick="_mfSet(\'motivo\',\''+m[0]+'\')" style="text-align:left;border:1.5px solid '+(_MF.motivo===m[0]?'var(--blue)':'var(--border)')+';background:'+(_MF.motivo===m[0]?'var(--blue-l)':'#fff')+';color:var(--text);border-radius:11px;font-weight:600;font-size:13.5px;padding:11px 13px;cursor:pointer;font-family:inherit">'+(_MF.motivo===m[0]?'● ':'○ ')+m[1]+'</button>';
+    });
+    h+='</div>';
+    if(_MF.motivo==='OTROS') h+='<input class="inp" style="margin-top:9px" placeholder="Especifica el motivo" value="'+(_MF.motivoTxt||'').replace(/"/g,'&quot;')+'" oninput="_MF.motivoTxt=this.value">';
+    h+='</div>';
+  } else if(_MF.atendido==='si'){
+    h+='<div style="'+card+'"><div style="'+lbl+'">Ejecución dada</div><div style="display:flex;flex-direction:column;gap:8px">';
+    h+= '<button onclick="_mfSet(\'ejecucion\',\'VENTANA\')" style="text-align:left;border:1.5px solid '+(_MF.ejecucion==='VENTANA'?'var(--blue)':'var(--border)')+';background:'+(_MF.ejecucion==='VENTANA'?'var(--blue-l)':'#fff')+';color:var(--text);border-radius:11px;font-weight:600;font-size:13.5px;padding:11px 13px;cursor:pointer;font-family:inherit">'+(_MF.ejecucion==='VENTANA'?'● ':'○ ')+'Ventana</button>';
+    if(_mercAereos()) h+= '<button onclick="_mfSet(\'ejecucion\',\'VENTANA_AEREOS\')" style="text-align:left;border:1.5px solid '+(_MF.ejecucion==='VENTANA_AEREOS'?'var(--blue)':'var(--border)')+';background:'+(_MF.ejecucion==='VENTANA_AEREOS'?'var(--blue-l)':'#fff')+';color:var(--text);border-radius:11px;font-weight:600;font-size:13.5px;padding:11px 13px;cursor:pointer;font-family:inherit">'+(_MF.ejecucion==='VENTANA_AEREOS'?'● ':'○ ')+'Ventana + Elementos Aéreos</button>';
+    h+='</div></div>';
+    h+='<div style="'+card+'"><div style="'+lbl+'">Elementos exhibidos</div><div style="display:flex;flex-wrap:wrap;gap:7px">';
+    MERC_ELEMENTOS.forEach(function(e,i){ var on=_MF.elementos.indexOf(e)>=0; h+='<button onclick="_mfTogEl('+i+')" style="border:1.5px solid '+(on?'var(--blue)':'var(--border)')+';background:'+(on?'var(--blue)':'#fff')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:18px;font-size:12.5px;font-weight:600;padding:8px 13px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+e+'</button>'; });
+    h+='</div></div>';
+    h+='<div style="'+card+'"><div style="'+lbl+'">Afiche</div><div style="display:flex;gap:9px">';
+    h+= pill(_MF.afiche==='si','Sí',"_mfSet('afiche','si')");
+    h+= pill(_MF.afiche==='no','No',"_mfSet('afiche','no')");
+    h+='</div></div>';
+    if(_mercEG()){
+      var nm=0,na=0; EG_MANDATORIOS.forEach(function(e){if(_MF.eg['m|'+e])nm++;}); EG_ADICIONALES.forEach(function(e){if(_MF.eg['a|'+e])na++;});
+      h+='<div style="'+card+'"><div style="'+lbl+'">Plan Exhibe &amp; Gana — SKUs exhibidos</div>';
+      h+='<div style="font-size:11.5px;color:var(--t3);margin:-4px 0 9px">Mandatorios '+nm+'/15 · Adicionales '+na+'/6</div>';
+      h+='<div style="font-size:11px;font-weight:700;color:var(--t2);margin-bottom:6px">MANDATORIOS</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">';
+      EG_MANDATORIOS.forEach(function(e,i){ var on=_MF.eg['m|'+e]; h+='<button onclick="_mfTogEG(\'m\','+i+')" style="border:1px solid '+(on?'#16A34A':'var(--border)')+';background:'+(on?'#E7F6EC':'#fff')+';color:'+(on?'#15803d':'var(--t2)')+';border-radius:16px;font-size:11.5px;font-weight:600;padding:6px 10px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+e+'</button>'; });
+      h+='</div><div style="font-size:11px;font-weight:700;color:var(--t2);margin-bottom:6px">ADICIONALES</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+      EG_ADICIONALES.forEach(function(e,i){ var on=_MF.eg['a|'+e]; h+='<button onclick="_mfTogEG(\'a\','+i+')" style="border:1px solid '+(on?'#16A34A':'var(--border)')+';background:'+(on?'#E7F6EC':'#fff')+';color:'+(on?'#15803d':'var(--t2)')+';border-radius:16px;font-size:11.5px;font-weight:600;padding:6px 10px;cursor:pointer;font-family:inherit">'+(on?'✓ ':'')+e+'</button>'; });
+      h+='</div></div>';
+    }
+    var totF=(_MF.fotoEjec?1:0)+(_MF.fotoAntes?1:0)+(_MF.fotoDespues?1:0)+((_MF.fotosExtra||[]).length);
+    h+='<div style="'+card+'"><div style="'+lbl+'">Fotos · cámara del app, marca de agua ('+totF+'/5)</div>';
+    h+= '<button onclick="mercFoto(\'ejec\')" style="width:100%;border:1.5px '+(_MF.fotoEjec?'solid #16A34A':'dashed var(--border)')+';background:'+(_MF.fotoEjec?'#E7F6EC':'#fff')+';color:var(--text);border-radius:12px;font-weight:700;font-size:13.5px;padding:15px 8px;cursor:pointer;font-family:inherit;margin-bottom:8px">'+(_MF.fotoEjec?'✓ Ejecución':'📷 Ejecución (obligatoria)')+'</button>';
+    h+= '<div style="display:flex;gap:8px;margin-bottom:8px">';
+    h+=  '<button onclick="mercFoto(\'antes\')" style="flex:1;border:1.5px '+(_MF.fotoAntes?'solid #16A34A':'dashed var(--border)')+';background:'+(_MF.fotoAntes?'#E7F6EC':'#fff')+';color:var(--t2);border-radius:12px;font-weight:600;font-size:12px;padding:12px 6px;cursor:pointer;font-family:inherit">'+(_MF.fotoAntes?'✓ Antes de ejec.':'Antes de ejec.')+'</button>';
+    h+=  '<button onclick="mercFoto(\'despues\')" style="flex:1;border:1.5px '+(_MF.fotoDespues?'solid #16A34A':'dashed var(--border)')+';background:'+(_MF.fotoDespues?'#E7F6EC':'#fff')+';color:var(--t2);border-radius:12px;font-weight:600;font-size:12px;padding:12px 6px;cursor:pointer;font-family:inherit">'+(_MF.fotoDespues?'✓ Después':'Después')+'</button>';
+    h+= '</div>';
+    (_MF.fotosExtra||[]).forEach(function(f,i){ h+='<div style="display:flex;align-items:center;gap:8px;background:#E7F6EC;border:1px solid #bfe6cd;border-radius:10px;padding:9px 12px;margin-bottom:7px"><span style="font-size:13px;font-weight:600;color:#15803d;flex:1">✓ Foto adicional '+(i+1)+'</span><button onclick="_mercDelExtra('+i+')" style="border:0;background:#fff;color:var(--red);border-radius:7px;font-weight:700;padding:5px 10px;cursor:pointer">✕</button></div>'; });
+    if(totF<5) h+= '<button onclick="mercFoto(\'extra\')" style="width:100%;border:1px dashed var(--border);background:#fff;color:var(--blue);border-radius:11px;font-weight:600;font-size:12.5px;padding:11px;cursor:pointer;font-family:inherit">＋ Foto adicional</button>';
+    h+='</div>';
+  }
+  if(_MF.atendido){
+    h+='<button class="btn btn-green" style="margin-bottom:10px" onclick="compartirMercWA()">📲 Compartir por WhatsApp</button>';
+    h+='<button class="btn btn-dark" style="margin-bottom:18px" onclick="guardarMercForm(event)">Guardar gestión</button>';
+  }
+  cont.innerHTML=h;
+}
+function mercFoto(tipo){ alert('Captura de foto '+tipo+' con marca de agua — siguiente etapa.'); }
+function _mercMiniReporte(){
+  var nombre; try{ nombre=localStorage.getItem('s2s_nombre_'+APP_USER)||APP_USER; }catch(e){ nombre=APP_USER; }
+  var L=[]; L.push('📋 *Gestión Mercaderismo — Aspery*'); L.push('👤 '+nombre);
+  L.push('🏪 '+_MF.nombre); L.push('📍 '+_MF.mercado+' · '+_MF.ciudad); L.push('📅 '+fmtS(APP_FECHA));
+  if(_MF.atendido==='no'){ L.push('⛔ *NO ATENDIDO* — '+(_MF.motivo==='OTROS'?('Otros: '+(_MF.motivoTxt||'')):(_MF.motivo==='NO PERMITE'?'No permite mercaderismo':'Cerrado'))); return L.join('\n'); }
+  L.push('✅ *ATENDIDO*');
+  L.push('• Ejecución: '+(_MF.ejecucion==='VENTANA_AEREOS'?'Ventana + Elementos Aéreos':'Ventana'));
+  L.push('• Elementos: '+(_MF.elementos.length?_MF.elementos.join(', '):'—'));
+  L.push('• Afiche: '+(_MF.afiche==='si'?'Sí':'No'));
+  if(_mercEG()){ var m=EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).length; var a=EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).length; L.push('• E&G: '+m+'/15 mandatorios · '+a+'/6 adicionales'); }
+  return L.join('\n');
+}
+function compartirMercWA(){
+  var txt=_mercMiniReporte();
+  if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; }
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+function guardarMercForm(ev){ alert('Guardado (Sheets + Firebase) — siguiente etapa.'); }
+
+function _mercFlushPend(){ /* cola de pendientes MERC: se completa con el guardado (etapa B) */ }
+
+/* ════════════ MERCADERISTA · CÁMARA + GUARDADO + COMPARTIR (Etapa C) ════════════ */
+var _MCAM_TIPO='', _MCAM_STREAM=null, _MCAM_F='', _MCAM_H='', _MCAM_LAT='', _MCAM_LNG='';
+function mercFoto(tipo){
+  var tot=(_MF.fotoEjec?1:0)+(_MF.fotoAntes?1:0)+(_MF.fotoDespues?1:0)+((_MF.fotosExtra||[]).length);
+  if(tipo==='extra' && tot>=5){ alert('Máximo 5 fotos.'); return; }
+  _MCAM_TIPO=tipo;
+  var lbl=ge('mcam-label'); if(lbl) lbl.textContent=(tipo==='ejec'?'Foto de ejecución':(tipo==='antes'?'Antes de ejecución':(tipo==='despues'?'Después':'Foto adicional')));
+  _MCAM_LAT=''; _MCAM_LNG='';
+  try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(p){ _MCAM_LAT=p.coords.latitude.toFixed(5); _MCAM_LNG=p.coords.longitude.toFixed(5); }, function(){}, {enableHighAccuracy:true,timeout:6000}); }catch(e){}
+  G('s-merc-cam'); startMercCam();
+}
+function startMercCam(){
+  var v=ge('mcam-video'); if(!v) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert('Este equipo no permite abrir la cámara.'); G('s-merc-form'); return; }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:1280}}, audio:false})
+    .then(function(st){ _MCAM_STREAM=st; v.srcObject=st; }).catch(function(){ alert('No se pudo abrir la cámara.'); G('s-merc-form'); });
+}
+function stopMercCam(){ try{ if(_MCAM_STREAM){ _MCAM_STREAM.getTracks().forEach(function(t){t.stop();}); _MCAM_STREAM=null; } }catch(e){} }
+function cancelMercCam(){ stopMercCam(); G('s-merc-form'); renderMercForm(); }
+function capturarMercFoto(){
+  var v=ge('mcam-video'); if(!v||!v.videoWidth) return;
+  var cv=document.createElement('canvas'); cv.width=v.videoWidth; cv.height=v.videoHeight;
+  cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+  var raw=cv.toDataURL('image/jpeg',0.9);
+  var now=new Date(); _MCAM_F=today(); _MCAM_H=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)+':00';
+  _mercWM(raw, function(st){
+    if(_MCAM_TIPO==='ejec') _MF.fotoEjec=st;
+    else if(_MCAM_TIPO==='antes') _MF.fotoAntes=st;
+    else if(_MCAM_TIPO==='despues') _MF.fotoDespues=st;
+    else { if(!_MF.fotosExtra)_MF.fotosExtra=[]; if(_MF.fotosExtra.length<2)_MF.fotosExtra.push(st); }
+    stopMercCam(); G('s-merc-form'); renderMercForm();
+  });
+}
+function _mercWM(dataURL, cb){
+  var img=new Image();
+  img.onload=function(){
+    var W=img.width,H=img.height; var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var ctx=cv.getContext('2d');
+    ctx.drawImage(img,0,0,W,H);
+    var fs=Math.max(10, Math.round(W*0.018));
+    ctx.font='600 '+fs+'px sans-serif'; ctx.textBaseline='bottom';
+    var l1='Aspery · '+mcFecha(_MCAM_F)+' '+mcHora(_MCAM_H);
+    var l2=((_MF&&_MF.nombre)?_MF.nombre:'')+(_MCAM_LAT?('  ·  '+_MCAM_LAT+','+_MCAM_LNG):'');
+    var pad=Math.round(fs*0.55);
+    var tw=Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width)+pad*2;
+    var bh=fs*2+pad*2.4;
+    ctx.fillStyle='rgba(11,18,32,.5)'; ctx.fillRect(0,H-bh,Math.min(tw,W),bh);
+    ctx.fillStyle='#fff'; ctx.fillText(l1, pad, H-fs-pad*1.0);
+    ctx.fillStyle='#d7deea'; ctx.fillText(l2, pad, H-pad*0.7);
+    cb(cv.toDataURL('image/jpeg',0.82));
+  };
+  img.onerror=function(){ cb(dataURL); };
+  img.src=dataURL;
+}
+function _mercDelExtra(i){ if(_MF.fotosExtra) _MF.fotosExtra.splice(i,1); renderMercForm(); }
+function compartirMercWA(){
+  var txt=_mercMiniReporte();
+  var fotos=[]; if(_MF.fotoEjec)fotos.push(_MF.fotoEjec); if(_MF.fotoAntes)fotos.push(_MF.fotoAntes); if(_MF.fotoDespues)fotos.push(_MF.fotoDespues); (_MF.fotosExtra||[]).forEach(function(f){fotos.push(f);});
+  if(esNativo() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem && Capacitor.Plugins.Share && fotos.length){
+    var FS=Capacitor.Plugins.Filesystem, SH=Capacitor.Plugins.Share;
+    var uris=[], pend=fotos.length;
+    fotos.forEach(function(d,idx){
+      var b64=(String(d).split(',')[1]||'');
+      FS.writeFile({path:'merc_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
+        .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(SH,txt,uris); })
+        .catch(function(){ if(--pend===0)_mercShareUris(SH,txt,uris); });
+    });
+    return;
+  }
+  if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; }
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+function _mercShareUris(SH,txt,uris){
+  if(!uris.length){ SH.share({text:txt}).catch(function(){}); return; }
+  SH.share({text:txt, files:uris, dialogTitle:'Enviar gestión de PDV'})
+    .catch(function(){ SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'}).catch(function(){ SH.share({text:txt}).catch(function(){}); }); });
+}
+function guardarMercForm(ev){
+  if(_MF.atendido!=='si' && _MF.atendido!=='no'){ alert('Marca si el PDV fue atendido.'); return; }
+  if(_MF.atendido==='no' && !_MF.motivo){ alert('Selecciona el motivo.'); return; }
+  if(_MF.atendido==='si'){
+    if(!_MF.ejecucion){ alert('Selecciona la ejecución dada.'); return; }
+    if(!_MF.fotoEjec){ alert('Toma la foto de ejecución (es obligatoria).'); return; }
+  }
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
+  var now=new Date();
+  try{ var vals=_mercValsHoy(); vals[_MF.cuc]=JSON.parse(JSON.stringify(_MF)); localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
+  var fotos=[]; if(_MF.fotoEjec)fotos.push({t:'ejecucion',d:_MF.fotoEjec}); if(_MF.fotoAntes)fotos.push({t:'antes',d:_MF.fotoAntes}); if(_MF.fotoDespues)fotos.push({t:'despues',d:_MF.fotoDespues}); (_MF.fotosExtra||[]).forEach(function(f,i){fotos.push({t:'extra'+(i+1),d:f});});
+  var payload={
+    accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(),
+    usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA,
+    hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),
+    cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo,
+    atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'',
+    ejecucion:_MF.ejecucion||'', elementos:(_MF.elementos||[]).join(' | '), afiche:_MF.afiche||'',
+    eg_mandatorios:EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).join(' | '),
+    eg_adicionales:EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).join(' | '),
+    fotos:fotos
+  };
+  gasPost(payload, function(ok){
+    if(!ok){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
+    if(btn){ btn.disabled=false; btn.textContent=ok?'✓ Guardado':'✓ Guardado (se enviará con conexión)'; }
+    renderMercHome();
+    setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 950);
+  });
+}
+function _mercFlushPend(){
+  var q; try{ q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); }catch(e){ return; }
+  if(!q.length) return;
+  var rest=[], i=0;
+  (function next(){
+    if(i>=q.length){ try{ localStorage.setItem('s2s_merc_pend', JSON.stringify(rest)); }catch(e){} return; }
+    var item=q[i++]; gasPost(item, function(ok){ if(!ok) rest.push(item); next(); });
+  })();
 }

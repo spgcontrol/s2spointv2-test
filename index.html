@@ -899,6 +899,87 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
   </div>
 </div>
 
+<!-- ══════ MERCADERISTA · HOME ══════ -->
+<div id="s-merc-home" class="scr">
+  <div class="home-hdr">
+    <div class="hdr-row">
+      <div class="hdr-left">
+        <div class="hdr-av" id="mh-av">--</div>
+        <div><p class="hdr-user" id="mh-user"></p><p class="hdr-fecha" id="mh-fecha"></p></div>
+      </div>
+      <div class="hdr-btns">
+        <button class="hdr-bell" type="button" onclick="G('s-manual-prom')" aria-label="Manual" style="font-size:15px">📖</button>
+        <button class="hdr-bell" type="button" onclick="confirmarSalida()" aria-label="Cerrar sesion" style="font-size:15px">🔓</button>
+      </div>
+    </div>
+    <p class="bal-lbl">Tu mercado</p>
+    <p class="bal-num" id="mh-zona" style="font-size:23px;letter-spacing:-.2px">—</p>
+    <p class="bal-upd" id="mh-upd">Gestiona tus PDV del día</p>
+  </div>
+  <div class="home-body">
+    <div class="stats-g">
+      <div class="sc"><div class="sc-lbl">Clientes</div><div class="sc-val" id="mh-tot">0</div></div>
+      <div class="sc"><div class="sc-lbl">Gestionados hoy</div><div class="sc-val b" id="mh-ges">0</div></div>
+      <div class="sc"><div class="sc-lbl">Atendidos</div><div class="sc-val g" id="mh-at">0</div></div>
+      <div class="sc"><div class="sc-lbl">Efectividad</div><div class="sc-val" id="mh-ef">0%</div><div class="ebar"><div class="efill" id="mh-efbar" style="width:0%"></div></div></div>
+    </div>
+    <div class="abt-list">
+      <button class="abt abt-full" type="button" onclick="abrirMercPDV()">
+        <div class="abt-ico">🏪</div><span class="abt-lbl">Gestionar PDV</span>
+      </button>
+      <button class="abt" id="mh-btn-marca" type="button" onclick="marcaToggle()">
+        <div class="abt-ico ai-green" id="mh-marca-ico">📍</div><span class="abt-lbl" id="mh-marca-lbl">Marcar inicio de ruta</span>
+      </button>
+      <button class="abt" type="button" onclick="G('s-cierre')">
+        <div class="abt-ico ai-green">🔒</div><span class="abt-lbl">Cierre del día</span>
+      </button>
+    </div>
+    <div class="recent-sec">
+      <div class="recent-hdr">Últimos PDV gestionados</div>
+      <div id="mh-recent"><div class="empty-state">Sin gestiones aún</div></div>
+    </div>
+  </div>
+  <div class="bnav">
+    <button class="ni act" type="button" onclick="G('s-merc-home')"><div class="ni-ico">🏠</div><div class="ni-lbl">Inicio</div></button>
+    <button class="ni" type="button" onclick="abrirMercPDV()"><div class="ni-ico">🏪</div><div class="ni-lbl">PDV</div></button>
+    <button class="ni" type="button" onclick="G('s-manual-prom')"><div class="ni-ico">📖</div><div class="ni-lbl">Manual</div></button>
+  </div>
+</div>
+
+<!-- ══════ MERCADERISTA · GESTIÓN DE PDV ══════ -->
+<div id="s-merc-pdv" class="scr">
+  <div class="pg-hdr">
+    <button class="pg-back" type="button" onclick="G('s-merc-home')">‹</button>
+    <div><div class="pg-title">Gestionar PDV</div><div class="pg-sub" id="mpdv-sub"></div></div>
+  </div>
+  <div class="body">
+    <div id="mpdv-cont"></div>
+  </div>
+</div>
+
+<!-- ══════ MERCADERISTA · FORMULARIO ══════ -->
+<div id="s-merc-form" class="scr">
+  <div class="pg-hdr">
+    <button class="pg-back" type="button" onclick="G('s-merc-pdv')">‹</button>
+    <div><div class="pg-title" id="mform-nom">PDV</div><div class="pg-sub" id="mform-sub"></div></div>
+  </div>
+  <div class="body">
+    <div id="mform-cont"></div>
+  </div>
+</div>
+
+<!-- ══════ MERCADERISTA · CÁMARA ══════ -->
+<div id="s-merc-cam" class="scr" style="background:#000">
+  <video id="mcam-video" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video>
+  <div id="mcam-label" style="position:absolute;top:calc(14px + var(--hs));left:0;right:0;text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,.7)">Foto</div>
+  <div id="mcam-hint" style="position:absolute;top:calc(40px + var(--hs));left:0;right:0;text-align:center;color:rgba(255,255,255,.75);font-size:11px;text-shadow:0 1px 4px rgba(0,0,0,.7)">Cámara del app · la foto saldrá con marca de agua</div>
+  <div style="position:absolute;bottom:calc(30px + var(--bs));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:44px">
+    <button type="button" onclick="cancelMercCam()" style="background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:50%;width:52px;height:52px;font-size:20px;cursor:pointer">✕</button>
+    <button type="button" onclick="capturarMercFoto()" aria-label="Capturar" style="background:#fff;border:5px solid rgba(255,255,255,.45);border-radius:50%;width:76px;height:76px;cursor:pointer"></button>
+    <div style="width:52px"></div>
+  </div>
+</div>
+
 <!-- ══════ HISTORIAL ══════ -->
 <div id="s-historial" class="scr">
   <div class="pg-hdr">
@@ -1187,6 +1268,7 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
 </div><!-- /app -->
 
 <script src="./config.js"></script>
+<script src="./merc_pdv.js"></script>
 <script src="./ota.js"></script>
 <script>
 // Cargar base_pdv.js async (5MB) sin bloquear el arranque
