@@ -3903,7 +3903,7 @@ function _mercEG(){ return ['LIMA','AREQUIPA'].indexOf(_mercZona())>=0; }
 function abrirMercForm(cuc){
   var c=_mercClientes().filter(function(x){return String(x.cuc)===String(cuc);})[0]; if(!c) return;
   var vals=_mercValsHoy(); var prev=vals[cuc];
-  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {cuc:c.cuc,nombre:c.n,mercado:c.m,ciudad:c.c,tipo:c.t,atendido:'',motivo:'',motivoTxt:'',ejecutado:[],elementos:[],afiche:'',egHayMand:'',egHayAdic:'',eg:{},fotoEjec:'',fotoAntes:'',fotoDespues:'',fotosExtra:[]};
+  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {cuc:c.cuc,nombre:c.n,mercado:c.m,ciudad:c.c,tipo:c.t,atendido:'',motivo:'',motivoTxt:'',ejecutado:[],elementos:[],afiche:'',egHayMand:'',egHayAdic:'',eg:{},fotos:[]};
   _MF.nombre=c.n; _MF.mercado=c.m; _MF.ciudad=c.c; _MF.tipo=c.t; _MF.cuc=c.cuc;
   var nm=ge('mform-nom'); if(nm) nm.textContent=c.n;
   var sb=ge('mform-sub'); if(sb) sb.textContent=(c.m||'')+' · '+(c.c||'');
@@ -3954,15 +3954,11 @@ function renderMercForm(){
       if(_MF.egHayAdic==='si'){ h+='<div style="display:flex;flex-wrap:wrap;gap:6px">'; EG_ADICIONALES.forEach(function(e,i){ h+= chip(_MF.eg['a|'+e],e,"_mfTogEG('a',"+i+")",'#DC2626'); }); h+='</div>'; }
       h+='</div>';
     }
-    var totF=(_MF.fotoEjec?1:0)+(_MF.fotoAntes?1:0)+(_MF.fotoDespues?1:0)+((_MF.fotosExtra||[]).length);
-    h+='<div style="'+card+'"><div style="'+lbl+'">Fotos · cámara del app, marca de agua ('+totF+'/5)</div>';
-    h+= '<button onclick="mercFoto(\'ejec\')" style="width:100%;border:1.5px '+(_MF.fotoEjec?'solid #16A34A':'dashed var(--border)')+';background:'+(_MF.fotoEjec?'#E7F6EC':'#fff')+';color:var(--text);border-radius:12px;font-weight:700;font-size:13.5px;padding:15px 8px;cursor:pointer;font-family:inherit;margin-bottom:8px">'+(_MF.fotoEjec?'✓ Ejecución':'📷 Ejecución (obligatoria)')+'</button>';
-    h+= '<div style="display:flex;gap:8px;margin-bottom:8px">';
-    h+=  '<button onclick="mercFoto(\'antes\')" style="flex:1;border:1.5px '+(_MF.fotoAntes?'solid #16A34A':'dashed var(--border)')+';background:'+(_MF.fotoAntes?'#E7F6EC':'#fff')+';color:var(--t2);border-radius:12px;font-weight:600;font-size:12px;padding:12px 6px;cursor:pointer;font-family:inherit">'+(_MF.fotoAntes?'✓ Antes de ejec.':'Antes de ejec.')+'</button>';
-    h+=  '<button onclick="mercFoto(\'despues\')" style="flex:1;border:1.5px '+(_MF.fotoDespues?'solid #16A34A':'dashed var(--border)')+';background:'+(_MF.fotoDespues?'#E7F6EC':'#fff')+';color:var(--t2);border-radius:12px;font-weight:600;font-size:12px;padding:12px 6px;cursor:pointer;font-family:inherit">'+(_MF.fotoDespues?'✓ Después':'Después')+'</button>';
-    h+= '</div>';
-    (_MF.fotosExtra||[]).forEach(function(f,i){ h+='<div style="display:flex;align-items:center;gap:8px;background:#E7F6EC;border:1px solid #bfe6cd;border-radius:10px;padding:9px 12px;margin-bottom:7px"><span style="font-size:13px;font-weight:600;color:#15803d;flex:1">✓ Foto adicional '+(i+1)+'</span><button onclick="_mercDelExtra('+i+')" style="border:0;background:#fff;color:var(--red);border-radius:7px;font-weight:700;padding:5px 10px;cursor:pointer">✕</button></div>'; });
-    if(totF<5) h+= '<button onclick="mercFoto(\'extra\')" style="width:100%;border:1px dashed var(--border);background:#fff;color:var(--blue);border-radius:11px;font-weight:600;font-size:12.5px;padding:11px;cursor:pointer;font-family:inherit">＋ Foto adicional</button>';
+    var nf=(_MF.fotos||[]).length;
+    h+='<div style="'+card+'"><div style="'+lbl+'">Fotos · cámara del app, marca de agua ('+nf+'/6)</div>';
+    (_MF.fotos||[]).forEach(function(f,i){ h+='<div style="display:flex;align-items:center;gap:8px;background:#E7F6EC;border:1px solid #bfe6cd;border-radius:10px;padding:9px 12px;margin-bottom:7px"><span style="font-size:13px;font-weight:600;color:#15803d;flex:1">✓ Foto '+(i+1)+'</span><button onclick="_mfDelFoto('+i+')" style="border:0;background:#fff;color:var(--red);border-radius:7px;font-weight:700;padding:5px 10px;cursor:pointer">✕</button></div>'; });
+    if(nf<6) h+= '<button onclick="mercFoto()" style="width:100%;border:1.5px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:12px;font-weight:700;font-size:13.5px;padding:15px 8px;cursor:pointer;font-family:inherit">'+(nf===0?'📷 Tomar foto':'＋ Foto adicional')+'</button>';
+    if(nf===0) h+='<div style="font-size:11px;color:var(--t3);margin-top:7px;text-align:center">Al menos 1 foto para guardar.</div>';
     h+='</div>';
   }
   if(_MF.atendido){
@@ -3971,7 +3967,13 @@ function renderMercForm(){
   }
   cont.innerHTML=h;
 }
-function mercFoto(tipo){ alert('Captura de foto '+tipo+' con marca de agua — siguiente etapa.'); }
+function mercFoto(){
+  if((_MF.fotos||[]).length>=6){ alert('Máximo 6 fotos.'); return; }
+  _MCAM_LAT=''; _MCAM_LNG='';
+  try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(p){ _MCAM_LAT=p.coords.latitude.toFixed(5); _MCAM_LNG=p.coords.longitude.toFixed(5); }, function(){}, {enableHighAccuracy:true,timeout:6000}); }catch(e){}
+  var lbl=ge('mcam-label'); if(lbl) lbl.textContent='Foto '+(((_MF.fotos||[]).length)+1);
+  G('s-merc-cam'); startMercCam();
+}
 function _mercMiniReporte(){
   var nombre; try{ nombre=localStorage.getItem('s2s_nombre_'+APP_USER)||APP_USER; }catch(e){ nombre=APP_USER; }
   var L=[]; L.push('📋 *Gestión Mercaderismo — Aspery*'); L.push('👤 '+nombre);
@@ -3991,7 +3993,7 @@ function _mercMiniReporte(){
 }
 function compartirMercWA(){
   var txt=_mercMiniReporte();
-  var fotos=[]; if(_MF.fotoEjec)fotos.push(_MF.fotoEjec); if(_MF.fotoAntes)fotos.push(_MF.fotoAntes); if(_MF.fotoDespues)fotos.push(_MF.fotoDespues); (_MF.fotosExtra||[]).forEach(function(f){fotos.push(f);});
+  var fotos=(_MF.fotos||[]).slice();
   try{
     if(navigator.share && navigator.canShare){
       var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
@@ -4009,31 +4011,17 @@ function compartirMercWA(){
 function guardarMercForm(ev){
   if(_MF.atendido!=='si' && _MF.atendido!=='no'){ alert('Marca si el PDV fue atendido.'); return; }
   if(_MF.atendido==='no' && !_MF.motivo){ alert('Selecciona el motivo.'); return; }
-  if(_MF.atendido==='si'){
-    if(!(_MF.ejecutado||[]).length){ alert('Marca qué ejecutaste hoy.'); return; }
-    if(!_MF.fotoEjec){ alert('Toma la foto de ejecución (es obligatoria).'); return; }
-  }
+  if(_MF.atendido==='si' && !(_MF.fotos||[]).length){ alert('Toma al menos 1 foto para guardar.'); return; }
   var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   var now=new Date();
-  try{ var vals=_mercValsHoy(); vals[_MF.cuc]=JSON.parse(JSON.stringify(_MF)); localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
-  var fotos=[]; if(_MF.fotoEjec)fotos.push({t:'ejecucion',d:_MF.fotoEjec}); if(_MF.fotoAntes)fotos.push({t:'antes',d:_MF.fotoAntes}); if(_MF.fotoDespues)fotos.push({t:'despues',d:_MF.fotoDespues}); (_MF.fotosExtra||[]).forEach(function(f,i){fotos.push({t:'extra'+(i+1),d:f});});
-  var payload={
-    accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(),
-    usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA,
-    hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),
-    cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo,
-    atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'',
-    ejecutado:(_MF.ejecutado||[]).join(' | '), materiales:(_MF.elementos||[]).join(' | '), afiche:_MF.afiche||'',
-    eg_quiebre_mand:EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).join(' | '),
-    eg_quiebre_adic:EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).join(' | '),
-    fotos:fotos
-  };
-  gasPost(payload, function(ok){
-    if(!ok){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
-    if(btn){ btn.disabled=false; btn.textContent=ok?'✓ Guardado':'✓ Guardado (se enviará con conexión)'; }
-    renderMercHome();
-    setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 950);
-  });
+  try{ var vals=_mercValsHoy(); var c=JSON.parse(JSON.stringify(_MF)); c.nFotos=(_MF.fotos||[]).length; c.fotos=[]; vals[_MF.cuc]=c; localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
+  var fotos=(_MF.fotos||[]).map(function(d,i){return {t:'foto'+(i+1),d:d};});
+  var payload={ accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(), usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA, hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2), cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo, atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'', ejecutado:(_MF.ejecutado||[]).join(' | '), materiales:(_MF.elementos||[]).join(' | '), afiche:_MF.afiche||'', eg_quiebre_mand:EG_MANDATORIOS.filter(function(e){return _MF.eg['m|'+e];}).join(' | '), eg_quiebre_adic:EG_ADICIONALES.filter(function(e){return _MF.eg['a|'+e];}).join(' | '), fotos:fotos };
+  function _encolar(){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
+  try{ gasPost(payload, function(ok){ if(!ok) _encolar(); }); }catch(e){ _encolar(); }
+  if(btn){ btn.disabled=false; btn.textContent='✓ Guardado'; }
+  renderMercHome();
+  setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 800);
 }
 
 function _mercFlushPend(){ /* cola de pendientes MERC: se completa con el guardado (etapa B) */ }
@@ -4063,20 +4051,15 @@ function capturarMercFoto(){
   cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
   var raw=cv.toDataURL('image/jpeg',0.9);
   var now=new Date(); _MCAM_F=today(); _MCAM_H=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)+':00';
-  _mercWM(raw, function(st){
-    if(_MCAM_TIPO==='ejec') _MF.fotoEjec=st;
-    else if(_MCAM_TIPO==='antes') _MF.fotoAntes=st;
-    else if(_MCAM_TIPO==='despues') _MF.fotoDespues=st;
-    else { if(!_MF.fotosExtra)_MF.fotosExtra=[]; if(_MF.fotosExtra.length<2)_MF.fotosExtra.push(st); }
-    stopMercCam(); G('s-merc-form'); renderMercForm();
-  });
+  _mercWM(raw, function(st){ if(!_MF.fotos)_MF.fotos=[]; if(_MF.fotos.length<6)_MF.fotos.push(st); stopMercCam(); G('s-merc-form'); renderMercForm(); });
 }
 function _mercWM(dataURL, cb){
   var img=new Image();
   img.onload=function(){
-    var W=img.width,H=img.height; var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var ctx=cv.getContext('2d');
+    var W=img.width,H=img.height, MX=1000; if(W>MX){ H=Math.round(H*MX/W); W=MX; }
+    var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var ctx=cv.getContext('2d');
     ctx.drawImage(img,0,0,W,H);
-    var fs=Math.max(10, Math.round(W*0.018));
+    var fs=Math.max(10, Math.round(W*0.020));
     ctx.font='600 '+fs+'px sans-serif'; ctx.textBaseline='bottom';
     var l1='Aspery · '+mcFecha(_MCAM_F)+' '+mcHora(_MCAM_H);
     var l2=((_MF&&_MF.nombre)?_MF.nombre:'')+(_MCAM_LAT?('  ·  '+_MCAM_LAT+','+_MCAM_LNG):'');
@@ -4086,7 +4069,7 @@ function _mercWM(dataURL, cb){
     ctx.fillStyle='rgba(11,18,32,.5)'; ctx.fillRect(0,H-bh,Math.min(tw,W),bh);
     ctx.fillStyle='#fff'; ctx.fillText(l1, pad, H-fs-pad*1.0);
     ctx.fillStyle='#d7deea'; ctx.fillText(l2, pad, H-pad*0.7);
-    cb(cv.toDataURL('image/jpeg',0.82));
+    cb(cv.toDataURL('image/jpeg',0.72));
   };
   img.onerror=function(){ cb(dataURL); };
   img.src=dataURL;
@@ -4158,3 +4141,5 @@ function _ejecOpc(){ var o=['Ventana con cinta Neko','Ventana con cinta Johnson 
 function _mfTogEjec(i){ var o=_ejecOpc(); var e=o[i]; if(!e)return; if(!_MF.ejecutado)_MF.ejecutado=[]; var k=_MF.ejecutado.indexOf(e); if(k>=0)_MF.ejecutado.splice(k,1); else _MF.ejecutado.push(e); renderMercForm(); }
 function _mfSetEgHay(tipo,v){ _MF['egHay'+tipo]=v; if(v==='no'){ var pre=tipo==='Mand'?'m|':'a|'; Object.keys(_MF.eg||{}).forEach(function(key){ if(key.indexOf(pre)===0) delete _MF.eg[key]; }); } renderMercForm(); }
 function _dataURLtoFile(d,name){ try{ var arr=String(d).split(','); var mime=(arr[0].match(/:(.*?);/)||[])[1]||'image/jpeg'; var bin=atob(arr[1]); var n=bin.length; var u8=new Uint8Array(n); while(n--)u8[n]=bin.charCodeAt(n); return new File([u8],name,{type:mime}); }catch(e){ return null; } }
+
+function _mfDelFoto(i){ if(_MF.fotos) _MF.fotos.splice(i,1); renderMercForm(); }
