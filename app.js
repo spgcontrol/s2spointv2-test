@@ -3811,7 +3811,7 @@ function promosGuardar(ev){
   try{ localStorage.setItem('s2s_promoval_'+_PR_MES, JSON.stringify(_PR_VALS)); }catch(e){}
   var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando\u2026'; }
   var docId=_PR_MES+'__'+APP_USER+'__'+slug+'__'+_PR_CANAL;
-  if(_PR_FOTO){ try{ gasPost({accion:'PROMO_FOTO', id:'PF_'+APP_USER+'_'+Date.now(), mes:_PR_MES, usuario:APP_USER, distribuidora:_PR_DIST, distSlug:slug, canal:_PR_CANAL, ventana:String(vt.n), fecha:APP_FECHA, foto:_PR_FOTO}, function(){}); }catch(e){} _PR_FOTO=''; }
+  if(_PR_FOTO){ try{ gasPost({accion:'MERC_GESTION', sub:'PROMO_FOTO', id:'PF_'+APP_USER+'_'+Date.now(), mes:_PR_MES, usuario:APP_USER, distribuidora:_PR_DIST, distSlug:slug, canal:_PR_CANAL, ventana:String(vt.n), fecha:APP_FECHA, foto:_PR_FOTO}, function(){}); }catch(e){} _PR_FOTO=''; }
   var fields={ mes:{stringValue:_PR_MES}, usuario:{stringValue:APP_USER}, distribuidora:{stringValue:_PR_DIST}, distSlug:{stringValue:slug}, canal:{stringValue:_PR_CANAL}, ventana:{integerValue:String(vt.n)}, estadosJson:{stringValue:JSON.stringify(_PR_ESTADOS)}, savedAt:{timestampValue:new Date().toISOString()} };
   var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/alertas_promos/'+encodeURIComponent(docId)+'?key='+FB_KEY_APP;
   fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
