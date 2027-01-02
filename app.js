@@ -4107,7 +4107,11 @@ function guardarYCompartirMerc(ev){
     eg_quiebre_mand:'', eg_quiebre_adic:'', detalle:detalle.join('\n'), lat:lat, lng:lng, fotos:fotos };
   function _encolar(){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
   try{ gasPost(payload, function(ok){ if(!ok) _encolar(); }); }catch(e){ _encolar(); }
-  _mercCompartir(_mercMiniReporte(), (_MF.atendido==='si')?fotosDataURLs:[]);
+  if(_MF.atendido==='si' && fotosDataURLs.length){
+    _mercReporteImg(function(repImg){ var all=fotosDataURLs.slice(); if(repImg) all.push(repImg); _mercCompartir(_mercMiniReporte(), all); });
+  } else {
+    _mercCompartir(_mercMiniReporte(), []);
+  }
   if(btn){ btn.disabled=false; btn.textContent='✓ Guardado'; }
   renderMercHome();
   setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 1300);
