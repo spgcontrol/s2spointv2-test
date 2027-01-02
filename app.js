@@ -3664,7 +3664,10 @@ function fijarVersion(){
 })();
 
 /* ════════════════ ALERTAS PROMOCIONES (Fase 4) ════════════════ */
-var _PR_MES='', _PR_PROMOS=[], _PR_VALS={}, _PR_VIEW='list', _PR_DIST='', _PR_CANAL='', _PR_ESTADOS={};
+var _PR_MES='', _PR_PROMOS=[], _PR_VALS={}, _PR_VIEW='list', _PR_DIST='', _PR_CANAL='', _PR_ESTADOS={}, _PR_FOTO='';
+function _prQuitarFoto(){ _PR_FOTO=''; _prRenderDet(); }
+function _prResizeFoto(dataURL, cb){ var img=new Image(); img.onload=function(){ var W=img.width,H=img.height,MX=1000; if(W>MX){H=Math.round(H*MX/W);W=MX;} var cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.getContext('2d').drawImage(img,0,0,W,H); cb(cv.toDataURL('image/jpeg',0.7)); }; img.onerror=function(){ cb(dataURL); }; img.src=dataURL; }
+function _prFotoFile(inp){ var f=inp&&inp.files&&inp.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(e){ _prResizeFoto(e.target.result, function(d){ _PR_FOTO=d; _prRenderDet(); }); }; rd.readAsDataURL(f); }
 var PR_ESTADOS_DEF=[
   {k:'activa',  lbl:'Activa',   col:'#16A34A', bg:'#E7F6EC'},
   {k:'riesgo',  lbl:'Riesgo',   col:'#E0820B', bg:'#FBF0DD'},
@@ -3747,7 +3750,7 @@ function _prRenderList(){
 }
 function promosDistIdx(i){ var d=_prMisDist()[i]; if(d){ _PR_DIST=d; _PR_VIEW='det'; _PR_CANAL=''; _prRenderDet(); } }
 function promosCanal(c){
-  _PR_CANAL=c; var key=_prSlug(_PR_DIST)+'__'+c;
+  _PR_CANAL=c; _PR_FOTO=''; var key=_prSlug(_PR_DIST)+'__'+c;
   _PR_ESTADOS=(_PR_VALS[key]&&_PR_VALS[key].estados)?JSON.parse(JSON.stringify(_PR_VALS[key].estados)):{};
   _prRenderDet();
 }
@@ -3780,6 +3783,14 @@ function _prRenderDet(){
       });
       var set=aps.filter(function(p){return _PR_ESTADOS[p.nombre];}).length;
       h+='<div style="font-size:12px;color:var(--t2);text-align:center;margin:4px 0 10px">'+set+' de '+aps.length+' promociones marcadas</div>';
+      h+='<div class="sec" style="margin-bottom:10px"><div class="sec-body" style="padding:11px 12px">';
+      h+='<div style="font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:8px">Foto (opcional)</div>';
+      if(_PR_FOTO){ h+='<div style="display:flex;align-items:center;gap:10px"><img src="'+_PR_FOTO+'" style="width:60px;height:60px;object-fit:cover;border-radius:9px;border:1px solid var(--border)"><button onclick="_prQuitarFoto()" style="border:1.5px solid var(--border);background:#fff;color:var(--red);border-radius:9px;font-weight:700;font-size:12.5px;padding:8px 14px;cursor:pointer;font-family:inherit">Quitar</button></div>'; }
+      else { h+='<div style="display:flex;gap:8px">';
+        h+='<label style="flex:1;text-align:center;border:1.5px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:10px;font-weight:700;font-size:12.5px;padding:11px;cursor:pointer;font-family:inherit">\ud83d\udcf7 Tomar foto<input type="file" accept="image/*" capture="environment" onchange="_prFotoFile(this)" style="display:none"></label>';
+        h+='<label style="flex:1;text-align:center;border:1.5px solid var(--border);background:#fff;color:var(--text);border-radius:10px;font-weight:700;font-size:12.5px;padding:11px;cursor:pointer;font-family:inherit">\ud83d\uddbc\ufe0f Galer\u00eda<input type="file" accept="image/*" onchange="_prFotoFile(this)" style="display:none"></label>';
+        h+='</div>'; }
+      h+='</div></div>';
       h+='<button class="btn btn-blue" style="margin-bottom:16px" onclick="promosGuardar(event)">Guardar validaci\u00f3n</button>';
     }
   }
@@ -3800,6 +3811,7 @@ function promosGuardar(ev){
   try{ localStorage.setItem('s2s_promoval_'+_PR_MES, JSON.stringify(_PR_VALS)); }catch(e){}
   var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando\u2026'; }
   var docId=_PR_MES+'__'+APP_USER+'__'+slug+'__'+_PR_CANAL;
+  if(_PR_FOTO){ try{ gasPost({accion:'PROMO_FOTO', id:'PF_'+APP_USER+'_'+Date.now(), mes:_PR_MES, usuario:APP_USER, distribuidora:_PR_DIST, distSlug:slug, canal:_PR_CANAL, ventana:String(vt.n), fecha:APP_FECHA, foto:_PR_FOTO}, function(){}); }catch(e){} _PR_FOTO=''; }
   var fields={ mes:{stringValue:_PR_MES}, usuario:{stringValue:APP_USER}, distribuidora:{stringValue:_PR_DIST}, distSlug:{stringValue:slug}, canal:{stringValue:_PR_CANAL}, ventana:{integerValue:String(vt.n)}, estadosJson:{stringValue:JSON.stringify(_PR_ESTADOS)}, savedAt:{timestampValue:new Date().toISOString()} };
   var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/alertas_promos/'+encodeURIComponent(docId)+'?key='+FB_KEY_APP;
   fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})
