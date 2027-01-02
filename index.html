@@ -979,6 +979,23 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
   </div>
 </div>
 
+<!-- ══════ MERCADERISTA · FOTO + PREGUNTAS ══════ -->
+<div id="s-merc-foto" class="scr">
+  <div class="pg-hdr">
+    <button class="pg-back" type="button" onclick="G('s-merc-form')">‹</button>
+    <div><div class="pg-title" id="mfq-ttl">Foto</div><div class="pg-sub">Responde y guarda</div></div>
+  </div>
+  <div class="body">
+    <img id="mfq-img" src="" alt="" style="width:100%;max-height:300px;object-fit:cover;border-radius:14px;border:1px solid var(--border);margin-bottom:8px">
+    <div style="font-size:12px;color:var(--t3);margin:2px 2px 6px">Ya marcadas en buen estado. Cambia solo lo que tenga observación.</div>
+    <div id="mfq-qs"></div>
+    <div style="display:flex;gap:9px;margin:16px 0 20px">
+      <button class="btn" type="button" onclick="_mercRetomar()" style="flex:1;background:#fff;border:1.5px solid var(--border);color:var(--text)">↻ Retomar</button>
+      <button class="btn btn-green" type="button" onclick="_mercGuardarFoto()" style="flex:2">✓ Guardar foto</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══════ HISTORIAL ══════ -->
 <div id="s-historial" class="scr">
   <div class="pg-hdr">
