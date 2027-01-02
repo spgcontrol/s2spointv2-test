@@ -929,6 +929,15 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
       <button class="abt" id="mh-btn-marca" type="button" onclick="marcaToggle()">
         <div class="abt-ico ai-green" id="mh-marca-ico">📍</div><span class="abt-lbl" id="mh-marca-lbl">Marcar inicio de ruta</span>
       </button>
+      <button class="abt" type="button" onclick="abrirMercComp()">
+        <div class="abt-ico ai-slate">🕵️</div><span class="abt-lbl">Acciones de competencia</span>
+      </button>
+      <button class="abt" type="button" onclick="abrirMercPromos()">
+        <div class="abt-ico ai-slate">🏷️</div><span class="abt-lbl">Promociones del mes</span>
+      </button>
+      <button class="abt" type="button" onclick="abrirMercRelevos()">
+        <div class="abt-ico ai-slate">📋</div><span class="abt-lbl">Relevos adicionales</span>
+      </button>
       <button class="abt" type="button" onclick="G('s-cierre')">
         <div class="abt-ico ai-green">🔒</div><span class="abt-lbl">Cierre del día</span>
       </button>
@@ -977,6 +986,24 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
     <button type="button" onclick="capturarMercFoto()" aria-label="Capturar" style="background:#fff;border:5px solid rgba(255,255,255,.45);border-radius:50%;width:76px;height:76px;cursor:pointer"></button>
     <div style="width:52px"></div>
   </div>
+</div>
+
+<!-- ══════ MERCADERISTA · ACCIONES DE COMPETENCIA ══════ -->
+<div id="s-merc-comp" class="scr">
+  <div class="pg-hdr"><button class="pg-back" type="button" onclick="G('s-merc-home')">‹</button><div><div class="pg-title">Acciones de competencia</div><div class="pg-sub">Reporta actividad de la competencia</div></div></div>
+  <div class="body"><div id="mcomp-cont"></div></div>
+</div>
+
+<!-- ══════ MERCADERISTA · PROMOCIONES DEL MES ══════ -->
+<div id="s-merc-promos" class="scr">
+  <div class="pg-hdr"><button class="pg-back" type="button" onclick="_mercPromosBack()">‹</button><div><div class="pg-title">Promociones del mes</div><div class="pg-sub" id="mpromos-sub">Por distribuidora</div></div></div>
+  <div class="body"><div id="mpromos-cont"></div></div>
+</div>
+
+<!-- ══════ MERCADERISTA · RELEVOS ADICIONALES ══════ -->
+<div id="s-merc-relevos" class="scr">
+  <div class="pg-hdr"><button class="pg-back" type="button" onclick="G('s-merc-home')">‹</button><div><div class="pg-title">Relevos adicionales</div><div class="pg-sub">Formularios especiales</div></div></div>
+  <div class="body"><div class="sec" style="text-align:center;padding:26px 14px"><div style="font-size:40px">📋</div><div style="font-size:15px;font-weight:800;margin:8px 0 5px">Relevos adicionales</div><div style="font-size:12.5px;color:var(--t2);line-height:1.55">Aquí aparecerán los formularios especiales que se publiquen según necesidades de campo. Por ahora no hay ninguno activo.</div></div></div>
 </div>
 
 <!-- ══════ HISTORIAL ══════ -->

@@ -4205,3 +4205,115 @@ function _mercFlushPend(){
     var item=q[i++]; gasPost(item, function(ok){ if(!ok) rest.push(item); next(); });
   })();
 }
+
+/* ═══════════ MERCADERISTA · ACCIONES DE COMPETENCIA ═══════════ */
+var _MC={comp:'',tipo:'',desc:'',fotos:[]};
+var MC_COMPETIDORES=['Colgate-Palmolive','CALA (Moncler)','P&G','Unilever','Otro'];
+var MC_ACCIONES=['Degustación / activación','Descuento / promo precio','Material POP / exhibición','Impulsadora en PDV','Combo / bonificación','Otro'];
+function abrirMercComp(){ _MC={comp:'',tipo:'',desc:'',fotos:[]}; G('s-merc-comp'); renderMercComp(); }
+function _mcFotoFile(inp){ var f=inp&&inp.files&&inp.files[0]; if(!f)return; var rd=new FileReader(); rd.onload=function(e){ _prResizeFoto(e.target.result,function(d){ if(_MC.fotos.length<6)_MC.fotos.push(d); renderMercComp(); }); }; rd.readAsDataURL(f); inp.value=''; }
+function _mcDelFoto(i){ _MC.fotos.splice(i,1); renderMercComp(); }
+function renderMercComp(){
+  var cont=ge('mcomp-cont'); if(!cont) return;
+  var card='background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:11px';
+  var h='';
+  h+='<div style="'+card+'">';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--t2);margin-bottom:4px">Competidor</div>';
+  h+='<select class="inp" onchange="_MC.comp=this.value">'+MC_COMPETIDORES.map(function(c){return '<option'+(_MC.comp===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select>';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--t2);margin:11px 0 4px">Tipo de acción</div>';
+  h+='<select class="inp" onchange="_MC.tipo=this.value">'+['<option value="">Seleccionar…</option>'].concat(MC_ACCIONES.map(function(c){return '<option'+(_MC.tipo===c?' selected':'')+'>'+c+'</option>';})).join('')+'</select>';
+  h+='<div style="font-size:12px;font-weight:700;color:var(--t2);margin:11px 0 4px">Descripción</div>';
+  h+='<textarea class="inp" rows="3" placeholder="Describe la acción con detalle…" oninput="_MC.desc=this.value">'+(_MC.desc||'').replace(/</g,'&lt;')+'</textarea>';
+  h+='</div>';
+  h+='<div style="'+card+'"><div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px">Fotos ('+_MC.fotos.length+'/6)</div>';
+  if(_MC.fotos.length){ h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px">'; _MC.fotos.forEach(function(f,i){ h+='<div style="position:relative"><img src="'+f+'" style="width:66px;height:66px;object-fit:cover;border-radius:9px;border:1px solid var(--border)"><button onclick="_mcDelFoto('+i+')" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer">✕</button></div>'; }); h+='</div>'; }
+  if(_MC.fotos.length<6){ h+='<div style="display:flex;gap:8px">';
+    h+='<label style="flex:1;text-align:center;border:1.5px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:10px;font-weight:700;font-size:12.5px;padding:11px;cursor:pointer;font-family:inherit">📷 Tomar foto<input type="file" accept="image/*" capture="environment" onchange="_mcFotoFile(this)" style="display:none"></label>';
+    h+='<label style="flex:1;text-align:center;border:1.5px solid var(--border);background:#fff;color:var(--text);border-radius:10px;font-weight:700;font-size:12.5px;padding:11px;cursor:pointer;font-family:inherit">🖼️ Galería<input type="file" accept="image/*" onchange="_mcFotoFile(this)" style="display:none"></label>';
+    h+='</div>'; }
+  h+='</div>';
+  h+='<button class="btn btn-green" style="margin-bottom:18px" onclick="guardarMercComp(event)">📲 Guardar y compartir</button>';
+  cont.innerHTML=h;
+}
+function _mercCompReporte(){
+  var nombre; try{ nombre=localStorage.getItem('s2s_nombre_'+APP_USER)||APP_USER; }catch(e){ nombre=APP_USER; }
+  var L=[]; L.push('🕵️ *Acción de competencia — Aspery*'); L.push('👤 '+nombre); L.push('📅 '+fmtS(APP_FECHA));
+  L.push('🏢 *Competidor:* '+(_MC.comp||'—')); L.push('🎯 *Acción:* '+(_MC.tipo||'—'));
+  if(_MC.desc) L.push('📝 '+_MC.desc);
+  return L.join('\n');
+}
+function guardarMercComp(ev){
+  if(!_MC.comp){ try{snd('error');}catch(e){} alert('Selecciona el competidor.'); return; }
+  if(!_MC.tipo){ try{snd('error');}catch(e){} alert('Selecciona el tipo de acción.'); return; }
+  if(!String(_MC.desc||'').trim()){ try{snd('error');}catch(e){} alert('Escribe una descripción.'); return; }
+  try{ if(typeof snd==='function') snd('success'); }catch(e){}
+  var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
+  var now=new Date(), id='CMP_'+APP_USER+'_'+Date.now();
+  // Registro en Firebase (texto, sin fotos — las fotos van por WhatsApp)
+  try{
+    var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/competencia/'+encodeURIComponent(id)+'?key='+FB_KEY_APP;
+    function S(v){return {stringValue:String(v==null?'':v)};}
+    var fields={ id:S(id), mes:S(String(APP_FECHA).slice(0,7)), fecha:S(APP_FECHA), hora:S(('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)), usuario:S(APP_USER), zona:S(_mercZona()), competidor:S(_MC.comp), tipo:S(_MC.tipo), descripcion:S(_MC.desc), nFotos:S(_MC.fotos.length), savedAt:{timestampValue:new Date().toISOString()} };
+    fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fields})}).catch(function(){});
+  }catch(e){}
+  // Marca de agua a las fotos + compartir (fotos, luego texto)
+  var fotos=_MC.fotos.slice();
+  if(fotos.length){
+    var out=[], pend=fotos.length;
+    fotos.forEach(function(d,idx){ _mercWM(d,{ok:true,tag:_MC.comp,motivo:'',f:today(),h:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)+':00',nombre:_MC.comp,lat:'',lng:''},function(wm){ out[idx]=wm; if(--pend===0){ _mercCompartir('', out); _mcPostShare(); if(btn){btn.disabled=false;btn.textContent='✓ Guardado';} } }); });
+  } else {
+    _mercCompartir(_mercCompReporte(), []);
+    if(btn){btn.disabled=false;btn.textContent='✓ Guardado';}
+    setTimeout(function(){ G('s-merc-home'); renderMercHome(); }, 900);
+  }
+}
+function _mcPostShare(){
+  var cont=ge('mcomp-cont'); if(!cont) return;
+  cont.innerHTML='<div style="text-align:center;padding:22px 8px"><div style="font-size:42px">✅</div>'
+    +'<div style="font-size:16px;font-weight:800;margin:8px 0 4px">Guardado y fotos compartidas</div>'
+    +'<div style="font-size:12.5px;color:var(--t2);margin-bottom:18px;line-height:1.55">Ahora envía el <b>detalle en texto</b> al mismo grupo.</div>'
+    +'<button class="btn btn-green" style="margin-bottom:10px" onclick="_mcShareTexto()">📋 Compartir detalle (texto)</button>'
+    +'<button class="btn" style="background:#fff;border:1.5px solid var(--border);color:var(--text)" onclick="G(\'s-merc-home\');renderMercHome()">Volver al inicio</button></div>';
+}
+function _mcShareTexto(){ var txt=_mercCompReporte(); try{ if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Share){ Capacitor.Plugins.Share.share({text:txt}).catch(function(){}); return; } }catch(e){} try{ if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; } }catch(e){} window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }
+
+/* ═══════════ MERCADERISTA · PROMOCIONES DEL MES (solo ver, mayorista) ═══════════ */
+var MERC_DIST_MASTER=['Callayuc','Dijisa','Dimexa','Edusa','Gesa','Jirusa','Konsumass','Lancero','Lavagna','Molisac','Moran','Punto Blanco','Redijisa','Roma','Temmy','Tulipán','TYC','Vega Este','Vega Norte','Vega Sur','Yichang Este','Yichang Horizontal','Yichang Norte y Callao','Yichang Sur'];
+var _MPROMOS=[], _mpDist='';
+function abrirMercPromos(){ _mpDist=''; G('s-merc-promos'); var c=ge('mpromos-cont'); if(c) c.innerHTML='<div class="empty-state" style="padding:30px">Cargando promociones…</div>';
+  var mes=String(APP_FECHA).slice(0,7);
+  try{
+    var url='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT_APP+'/databases/(default)/documents/promos/'+encodeURIComponent(mes)+'?key='+FB_KEY_APP;
+    fetch(url).then(function(r){ return r.status===200?r.json():null; }).then(function(j){
+      _MPROMOS=[]; if(j&&j.fields&&j.fields.skusJson&&j.fields.skusJson.stringValue){ try{ _MPROMOS=JSON.parse(j.fields.skusJson.stringValue); }catch(e){} }
+      renderMercPromos();
+    }).catch(function(){ _MPROMOS=[]; renderMercPromos(); });
+  }catch(e){ _MPROMOS=[]; renderMercPromos(); }
+}
+function _mpAplica(sku,dist){ var canalOk=((sku.canal||'ambos')==='ambos'||sku.canal==='mayorista'); var exOk=(sku.tipo!=='exclusiva')||((sku.dists||[]).indexOf(dist)>=0); return canalOk&&exOk; }
+function _mpDistPick(d){ _mpDist=d; renderMercPromos(); }
+function _mercPromosBack(){ if(_mpDist){ _mpDist=''; renderMercPromos(); } else { G('s-merc-home'); renderMercHome(); } }
+function renderMercPromos(){
+  var c=ge('mpromos-cont'); if(!c) return; var sub=ge('mpromos-sub');
+  if(!_MPROMOS.length){ c.innerHTML='<div class="empty-state" style="padding:30px">Aún no hay promociones cargadas para este mes.</div>'; if(sub)sub.textContent='Por distribuidora'; return; }
+  var card='background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:10px';
+  if(!_mpDist){
+    if(sub)sub.textContent='Elige una distribuidora';
+    var h='<div style="font-size:12px;color:var(--t3);margin:2px 2px 10px;line-height:1.5">Promos mayorista del mes por distribuidora. Úsalas para saber con cuál hay promoción adicional.</div>';
+    MERC_DIST_MASTER.forEach(function(d){ var n=_MPROMOS.filter(function(s){return _mpAplica(s,d);}).length; if(!n) return;
+      h+='<button onclick="_mpDistPick(\''+d.replace(/'/g,"\\'")+'\')" style="width:100%;text-align:left;'+card+';display:flex;align-items:center;gap:11px;cursor:pointer;font-family:inherit"><div style="width:38px;height:38px;border-radius:11px;background:#E7F6EC;display:flex;align-items:center;justify-content:center;font-size:18px">🏷️</div><div style="flex:1"><div style="font-size:14px;font-weight:800;color:var(--text)">'+d+'</div><div style="font-size:11.5px;color:var(--t2)">'+n+' promos mayorista</div></div><div style="color:var(--t3)">›</div></button>';
+    });
+    c.innerHTML=h;
+  } else {
+    if(sub)sub.textContent=_mpDist;
+    var aps=_MPROMOS.filter(function(s){return _mpAplica(s,_mpDist);});
+    var h2='<div style="'+card+'"><div style="font-size:15px;font-weight:800">🏪 '+_mpDist+'</div><div style="font-size:11.5px;color:var(--t2);margin-top:2px">Promociones mayorista · del mes</div></div>';
+    if(!aps.length){ h2+='<div class="empty-state" style="padding:24px">Sin promos mayorista.</div>'; }
+    aps.forEach(function(s){ h2+='<div style="'+card+'"><div style="font-size:13.5px;font-weight:700;color:var(--text)">'+(s.nombre||'')+'</div><div style="display:inline-block;margin-top:6px;font-size:10px;font-weight:700;color:#047857;background:#E7F6EC;padding:3px 9px;border-radius:20px">MAYORISTA'+(s.tipo==='exclusiva'?' · EXCLUSIVA':'')+'</div></div>'; });
+    c.innerHTML=h2;
+  }
+}
+
+/* ═══════════ MERCADERISTA · RELEVOS ADICIONALES ═══════════ */
+function abrirMercRelevos(){ G('s-merc-relevos'); }
+
