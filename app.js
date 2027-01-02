@@ -4107,14 +4107,32 @@ function guardarYCompartirMerc(ev){
     eg_quiebre_mand:'', eg_quiebre_adic:'', detalle:detalle.join('\n'), lat:lat, lng:lng, fotos:fotos };
   function _encolar(){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
   try{ gasPost(payload, function(ok){ if(!ok) _encolar(); }); }catch(e){ _encolar(); }
-  if(_MF.atendido==='si' && fotosDataURLs.length){
-    _mercReporteImg(function(repImg){ var all=fotosDataURLs.slice(); if(repImg) all.push(repImg); _mercCompartir(_mercMiniReporte(), all); });
-  } else {
-    _mercCompartir(_mercMiniReporte(), []);
-  }
   if(btn){ btn.disabled=false; btn.textContent='✓ Guardado'; }
   renderMercHome();
-  setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 1300);
+  if(_MF.atendido==='si' && fotosDataURLs.length){
+    _mercCompartir('', fotosDataURLs);   // paso 1: solo las fotos (cada una con marca de agua)
+    _mercPostShare();                     // paso 2: panel para enviar el reporte en TEXTO
+  } else {
+    _mercCompartir(_mercMiniReporte(), []);
+    setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 900);
+  }
+}
+// Panel tras compartir fotos: enviar el mini-reporte en TEXTO (buscable en WhatsApp)
+function _mercPostShare(){
+  var cont=ge('mform-cont'); if(!cont) return;
+  cont.innerHTML='<div style="text-align:center;padding:22px 8px">'
+    +'<div style="font-size:42px">✅</div>'
+    +'<div style="font-size:16px;font-weight:800;color:var(--text);margin:8px 0 4px">Guardado y fotos compartidas</div>'
+    +'<div style="font-size:12.5px;color:var(--t2);margin-bottom:18px;line-height:1.55">Ahora envía el <b>reporte en texto</b> al mismo grupo — así queda <b>buscable</b> por el nombre del PDV.</div>'
+    +'<button class="btn btn-green" style="margin-bottom:10px" onclick="_mercCompartirTexto()">📋 Compartir reporte (texto)</button>'
+    +'<button class="btn" style="background:#fff;border:1.5px solid var(--border);color:var(--text)" onclick="G(\'s-merc-pdv\');_mercPdvRender(\'\')">Siguiente PDV</button>'
+    +'</div>';
+}
+function _mercCompartirTexto(){
+  var txt=_mercMiniReporte();
+  try{ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share){ Capacitor.Plugins.Share.share({text:txt}).catch(function(){}); return; } }catch(e){}
+  try{ if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; } }catch(e){}
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 function _dataURLtoFile(d,name){ try{ var arr=String(d).split(','); var mime=(arr[0].match(/:(.*?);/)||[])[1]||'image/jpeg'; var bin=atob(arr[1]); var n=bin.length; var u8=new Uint8Array(n); while(n--)u8[n]=bin.charCodeAt(n); return new File([u8],name,{type:mime}); }catch(e){ return null; } }
 function _mercShareUris(SH,txt,uris){
