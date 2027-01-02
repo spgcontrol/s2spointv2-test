@@ -4119,33 +4119,34 @@ function _mercShareUris(SH,txt,uris){
     .catch(function(){ SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'}).catch(function(){ SH.share({text:txt}).catch(function(){}); }); });
 }
 function _mercCompartir(txt, fotos){
-  // 1) Capacitor nativo (lo más confiable en el APK)
+  fotos = fotos || [];
+  // 1) Web Share API nivel 2 con archivos (WebView moderno / navegador) — la más compatible
   try{
-    if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share){
-      var SH=Capacitor.Plugins.Share, FS=Capacitor.Plugins.Filesystem;
-      if(FS && fotos && fotos.length){
-        var uris=[], pend=fotos.length;
-        fotos.forEach(function(d,idx){
-          var b64=(String(d).split(',')[1]||'');
-          FS.writeFile({path:'aspery_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
-            .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(SH,txt,uris); })
-            .catch(function(){ if(--pend===0)_mercShareUris(SH,txt,uris); });
-        });
+    if(fotos.length && navigator.share && navigator.canShare){
+      var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
+      if(files.length && navigator.canShare({files:files})){
+        navigator.share({text:txt, files:files}).catch(function(){});
         return;
       }
-      SH.share({text:txt}).catch(function(){});
+    }
+  }catch(e){}
+  // 2) Capacitor Filesystem + Share (plugin nativo)
+  try{
+    if(fotos.length && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem){
+      var SH=Capacitor.Plugins.Share, FS=Capacitor.Plugins.Filesystem;
+      var uris=[], pend=fotos.length;
+      fotos.forEach(function(d,idx){
+        var b64=(String(d).split(',')[1]||'');
+        FS.writeFile({path:'aspery_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
+          .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(SH,txt,uris); })
+          .catch(function(){ if(--pend===0)_mercShareUris(SH,txt,uris); });
+      });
       return;
     }
   }catch(e){}
-  // 2) Web Share API nivel 2 (navegador con soporte de archivos)
-  try{
-    if(navigator.share && navigator.canShare && fotos && fotos.length){
-      var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
-      if(files.length && navigator.canShare({files:files})){ navigator.share({text:txt, files:files}).catch(function(){}); return; }
-    }
-    if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; }
-  }catch(e){}
-  // 3) Fallback: WhatsApp solo texto
+  // 3) Solo texto: Capacitor Share, luego Web Share, luego WhatsApp
+  try{ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share){ Capacitor.Plugins.Share.share({text:txt}).catch(function(){}); return; } }catch(e){}
+  try{ if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; } }catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 function _mercFlushPend(){
