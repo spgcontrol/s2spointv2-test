@@ -4120,9 +4120,14 @@ function _mercShareUris(SH,txt,uris){
 }
 function _mercCompartir(txt, fotos){
   fotos = fotos || [];
-  // 1) Web Share API nivel 2 con archivos (WebView moderno / navegador) — la más compatible
+  var Cap=window.Capacitor||null, PL=(Cap&&Cap.Plugins)||{};
+  var CapShare = PL.Share || (Cap && Cap.Share) || null;
+  var CapFS    = PL.Filesystem || (Cap && Cap.Filesystem) || null;
+  var canFiles=false;
+  try{ canFiles = !!(navigator.canShare && navigator.canShare({files:[new File([new Uint8Array([1])],'t.jpg',{type:'image/jpeg'})]})); }catch(e){ canFiles=false; }
+  // 1) Web Share API nivel 2 con archivos
   try{
-    if(fotos.length && navigator.share && navigator.canShare){
+    if(fotos.length && navigator.share && canFiles){
       var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
       if(files.length && navigator.canShare({files:files})){
         navigator.share({text:txt, files:files}).catch(function(){});
@@ -4132,20 +4137,22 @@ function _mercCompartir(txt, fotos){
   }catch(e){}
   // 2) Capacitor Filesystem + Share (plugin nativo)
   try{
-    if(fotos.length && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share && Capacitor.Plugins.Filesystem){
-      var SH=Capacitor.Plugins.Share, FS=Capacitor.Plugins.Filesystem;
+    if(fotos.length && CapShare && CapFS){
       var uris=[], pend=fotos.length;
       fotos.forEach(function(d,idx){
         var b64=(String(d).split(',')[1]||'');
-        FS.writeFile({path:'aspery_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
-          .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(SH,txt,uris); })
-          .catch(function(){ if(--pend===0)_mercShareUris(SH,txt,uris); });
+        CapFS.writeFile({path:'aspery_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
+          .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(CapShare,txt,uris); })
+          .catch(function(){ if(--pend===0)_mercShareUris(CapShare,txt,uris); });
       });
       return;
     }
   }catch(e){}
-  // 3) Solo texto: Capacitor Share, luego Web Share, luego WhatsApp
-  try{ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share){ Capacitor.Plugins.Share.share({text:txt}).catch(function(){}); return; } }catch(e){}
+  // 3) No se pudieron adjuntar fotos → diagnóstico + enviar texto
+  if(fotos.length){
+    try{ alert('⚠️ No pude adjuntar las '+fotos.length+' fotos en este equipo.\n\nDIAG → navigator.share:'+(!!navigator.share)+' · canShareFiles:'+canFiles+' · Capacitor:'+(!!Cap)+' · Share:'+(!!CapShare)+' · Filesystem:'+(!!CapFS)+'\n\n(Envío el reporte en texto. Manda esta línea DIAG al soporte.)'); }catch(e){}
+  }
+  try{ if(CapShare){ CapShare.share({text:txt}).catch(function(){}); return; } }catch(e){}
   try{ if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; } }catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
