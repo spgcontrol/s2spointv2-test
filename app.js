@@ -4036,14 +4036,14 @@ function _mercWM(dataURL, cb){
     var W=img.width,H=img.height, MX=1000; if(W>MX){ H=Math.round(H*MX/W); W=MX; }
     var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var ctx=cv.getContext('2d');
     ctx.drawImage(img,0,0,W,H);
-    var fs=Math.max(10, Math.round(W*0.020));
-    ctx.font='600 '+fs+'px sans-serif'; ctx.textBaseline='bottom';
+    var fs=Math.max(13, Math.round(W*0.027));
+    ctx.font='700 '+fs+'px sans-serif'; ctx.textBaseline='bottom';
     var l1='Aspery · '+mcFecha(_MCAM_F)+' '+mcHora(_MCAM_H);
     var l2=((_MF&&_MF.nombre)?_MF.nombre:'')+(_MCAM_LAT?('  ·  '+_MCAM_LAT+','+_MCAM_LNG):'');
     var pad=Math.round(fs*0.55);
     var tw=Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width)+pad*2;
     var bh=fs*2+pad*2.4;
-    ctx.fillStyle='rgba(11,18,32,.5)'; ctx.fillRect(0,H-bh,Math.min(tw,W),bh);
+    ctx.fillStyle='rgba(11,18,32,.62)'; ctx.fillRect(0,H-bh,Math.min(tw,W),bh);
     ctx.fillStyle='#fff'; ctx.fillText(l1, pad, H-fs-pad*1.0);
     ctx.fillStyle='#d7deea'; ctx.fillText(l2, pad, H-pad*0.7);
     cb(cv.toDataURL('image/jpeg',0.72));
@@ -4114,9 +4114,31 @@ function guardarYCompartirMerc(ev){
 }
 function _dataURLtoFile(d,name){ try{ var arr=String(d).split(','); var mime=(arr[0].match(/:(.*?);/)||[])[1]||'image/jpeg'; var bin=atob(arr[1]); var n=bin.length; var u8=new Uint8Array(n); while(n--)u8[n]=bin.charCodeAt(n); return new File([u8],name,{type:mime}); }catch(e){ return null; } }
 function _mercShareUris(SH,txt,uris){
-  if(!uris.length){ SH.share({text:txt}).catch(function(){}); return; }
-  SH.share({text:txt, files:uris, dialogTitle:'Enviar gestión de PDV'})
-    .catch(function(){ SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'}).catch(function(){ SH.share({text:txt}).catch(function(){}); }); });
+  if(!uris.length){ if(txt) SH.share({text:txt}).catch(function(){}); return; }
+  // Solo archivos (sin texto) para que WhatsApp no descarte las fotos
+  SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'})
+    .catch(function(){ if(txt) SH.share({text:txt}).catch(function(){}); });
+}
+// Renderiza el mini-reporte como una imagen (tarjeta) para enviarlo junto a las fotos
+function _mercReporteImg(cb){
+  try{
+    var txt=_mercMiniReporte().replace(/\*/g,'');
+    var lines=txt.split('\n');
+    var W=900, pad=42, lh=44;
+    var H=pad*2 + lines.length*lh;
+    var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    var ctx=cv.getContext('2d');
+    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#2E63E6'; ctx.fillRect(0,0,12,H);
+    ctx.textBaseline='top';
+    lines.forEach(function(ln,i){
+      var y=pad+i*lh;
+      if(i===0){ ctx.font='700 32px sans-serif'; ctx.fillStyle='#0B1220'; }
+      else { ctx.font='400 27px sans-serif'; ctx.fillStyle='#1f2937'; }
+      ctx.fillText(ln, pad, y);
+    });
+    cb(cv.toDataURL('image/jpeg',0.92));
+  }catch(e){ cb(''); }
 }
 function _mercCompartir(txt, fotos){
   fotos = fotos || [];
@@ -4130,7 +4152,7 @@ function _mercCompartir(txt, fotos){
     if(fotos.length && navigator.share && canFiles){
       var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
       if(files.length && navigator.canShare({files:files})){
-        navigator.share({text:txt, files:files}).catch(function(){});
+        navigator.share({files:files}).catch(function(){});
         return;
       }
     }
