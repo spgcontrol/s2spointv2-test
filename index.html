@@ -547,9 +547,6 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
       <button class="abt" id="btn-marca" type="button" onclick="marcaToggle()">
         <div class="abt-ico ai-green" id="btn-marca-ico">📍</div><span class="abt-lbl" id="btn-marca-lbl">Marcar inicio de ruta</span>
       </button>
-      <button class="abt" type="button" onclick="G('s-distdia')">
-        <div class="abt-ico ai-slate">🚚</div><span class="abt-lbl" id="abt-dd-lbl">Distribuidora del día</span>
-      </button>
       <button class="abt" type="button" onclick="abrirAvances()">
         <div class="abt-ico ai-slate">📊</div><span class="abt-lbl">Avance de vendedores</span>
       </button>
@@ -652,17 +649,17 @@ html,body{height:100%;overflow:hidden;background:var(--dark);font-family:'IBM Pl
       <div class="info-box info-amber">
         <span style="font-size:20px;flex-shrink:0">⚠️</span>
         <div style="flex:1">
-          <p style="font-size:14px;font-weight:600;color:#92400E;margin-bottom:3px">Sin distribuidora del día</p>
-          <p style="font-size:13px;color:#92400E;line-height:1.5">Configúrala para asociar tus relevos.</p>
+          <p style="font-size:14px;font-weight:600;color:#92400E;margin-bottom:3px">Marca tu inicio de ruta primero</p>
+          <p style="font-size:13px;color:#92400E;line-height:1.5">Al marcar con el vendedor se asocia la distribuidora a tus relevos.</p>
         </div>
       </div>
-      <button class="btn btn-amber btn-sm" type="button" style="margin-top:9px" onclick="G('s-distdia')">🚚 Configurar ahora</button>
+      <button class="btn btn-amber btn-sm" type="button" style="margin-top:9px" onclick="G('s-home')">📍 Ir a marcar inicio de ruta</button>
     </div>
     <div id="rel-dd-info" class="sec fld" style="display:none">
       <div class="sec-hdr">
         <div class="sec-ico ic-blue">🚚</div>
         <div style="flex:1"><div class="sec-ttl" id="rel-dd-nm">—</div><div class="sec-sub" id="rel-dd-sub"></div></div>
-        <span style="font-size:12px;color:var(--blue);font-weight:600;cursor:pointer" onclick="G('s-distdia')">Cambiar</span>
+        <span style="font-size:12px;color:var(--blue);font-weight:600;cursor:pointer" onclick="G('s-home')">Cambiar</span>
       </div>
     </div>
     <!-- PDV -->

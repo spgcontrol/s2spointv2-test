@@ -1057,8 +1057,8 @@ function irARelevear() {
   if (!APP_DD && !APP_WARN_DD) {
     APP_WARN_DD = true;
     var i = ge('m-al-ico'); if (i) i.textContent = '\ud83d\ude9a';
-    var t = ge('m-al-ttl'); if (t) t.textContent = 'Sin distribuidora del dia';
-    var m = ge('m-al-msg'); if (m) m.textContent = 'Te recomendamos configurarla antes de relevar para asociar todos tus registros del dia. Puedes continuar sin hacerlo.';
+    var t = ge('m-al-ttl'); if (t) t.textContent = 'Marca tu inicio de ruta';
+    var m = ge('m-al-msg'); if (m) m.textContent = 'Te recomendamos marcar tu inicio de ruta con el vendedor antes de relevar, para asociar todos tus registros del dia. Puedes continuar sin hacerlo.';
     var b = ge('m-al-close');
     if (b) b.onclick = function() { closeModal('m-alerta'); G('s-relevo'); };
     openModal('m-alerta');
