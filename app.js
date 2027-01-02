@@ -3916,49 +3916,59 @@ function _mercEG(){ return ['LIMA','AREQUIPA'].indexOf(_mercZona())>=0; }
 function abrirMercForm(cuc){
   var c=_mercClientes().filter(function(x){return String(x.cuc)===String(cuc);})[0]; if(!c) return;
   var vals=_mercValsHoy(); var prev=vals[cuc];
-  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {cuc:c.cuc,nombre:c.n,mercado:c.m,ciudad:c.c,tipo:c.t,atendido:'',motivo:'',motivoTxt:'',slots:{}};
-  if(!_MF.slots) _MF.slots={};
-  _MF.nombre=c.n; _MF.mercado=c.m; _MF.ciudad=c.c; _MF.tipo=c.t; _MF.cuc=c.cuc;
+  _MF = prev ? JSON.parse(JSON.stringify(prev)) : {};
+  _MF.cuc=c.cuc; _MF.nombre=c.n; _MF.mercado=c.m; _MF.ciudad=c.c; _MF.tipo=c.t;
+  if(!('atendido' in _MF)) _MF.atendido='';
+  _MF.motivo=_MF.motivo||''; _MF.motivoTxt=_MF.motivoTxt||'';
+  _MF.slots=_MF.slots||{};
+  _MF.be=_MF.be||{afiche:'si',gancheras:'si',mangas:'si',marca:'si'};
+  _MF.ganchMal=_MF.ganchMal||{}; _MF.ganchObs=_MF.ganchObs||''; _MF.mangasMal=_MF.mangasMal||{};
+  _MF.qm=_MF.qm||{}; _MF.qa=_MF.qa||{}; _MF.hayM=_MF.hayM||'no'; _MF.hayA=_MF.hayA||'no'; _MF.obsCliente=_MF.obsCliente||'';
   var nm=ge('mform-nom'); if(nm) nm.textContent=c.n;
   var sb=ge('mform-sub'); if(sb) sb.textContent=(c.m||'')+' · '+(c.c||'');
   G('s-merc-form'); renderMercForm();
 }
-// Elementos a fotografiar + preguntas por tipo
+// Elementos a fotografiar
 var MERC_SLOTS=[
-  {k:'ventana1',lbl:'Ventana 1',tipo:'ventana',opc:false},
-  {k:'ventana2',lbl:'Ventana 2',tipo:'ventana',opc:true},
-  {k:'ventana3',lbl:'Ventana 3',tipo:'ventana',opc:true},
-  {k:'gaerea',lbl:'Ganchera aérea multimarca',tipo:'elemento',opc:true},
-  {k:'gshampoo',lbl:'Ganchera ristra shampoo',tipo:'elemento',opc:true},
-  {k:'gneko',lbl:'Ganchera ristra Neko',tipo:'elemento',opc:true},
-  {k:'afiche',lbl:'Afiche',tipo:'afiche',opc:true}
+  {k:'v1',lbl:'Ventana 1',tipo:'ventana',req:true},
+  {k:'v2',lbl:'Ventana 2',tipo:'ventana',req:false},
+  {k:'v3',lbl:'Ventana 3',tipo:'ventana',req:false},
+  {k:'ga',lbl:'Ganchera aérea multimarca',tipo:'elemento',req:true},
+  {k:'gs',lbl:'Ganchera ristra shampoo',tipo:'elemento',req:true},
+  {k:'gn',lbl:'Ganchera ristra Neko',tipo:'elemento',req:true},
+  {k:'af',lbl:'Afiche',tipo:'afiche',req:true}
 ];
-var MERC_PREG={
-  ventana:[['exhibida','Ventana correctamente exhibida'],['marcaprecios','Con todos los marcaprecios'],['quiebre','¿Algún quiebre en la ventana?']],
-  elemento:[['exhibido','Elemento bien exhibido'],['mangas','Mangas en buen estado'],['producto','Productos correctos'],['precios','Precios correctos'],['marcaprecios','Marcaprecios instalados']],
-  afiche:[['visible','Afiche visible / bien pegado'],['estado','En buen estado']]
+var MERC_CAUS={
+  ventana:['No permite por espacio','No permite por tiempo','Exhibición tapada','Cliente retiró la ventana'],
+  elemento:['No permite por espacio','No permite por tiempo','Cliente retiró el elemento','Elemento tapado','Roto y pendiente de reposición','Sin mangas correctas','Perdido por el cliente'],
+  afiche:['Extraviado / perdido por el cliente','Deteriorado, próximo reemplazo','Cliente lo retiró']
+};
+var MERC_GANCHERAS=['Ganchera aérea multimarca','Ganchera ristra shampoo','Ganchera ristra Neko'];
+var MERC_MANGAS={
+  'Ganchera aérea multimarca':['Shampoo 100ml','Jabón Baby','Listerine','Stay Free','Jabón Johnson adulto','Jabón Neko 75gr','Jabón Neko 110gr'],
+  'Ganchera ristra Neko':['Johnson adulto','Neko']
 };
 function _mercSlot(k){ for(var i=0;i<MERC_SLOTS.length;i++) if(MERC_SLOTS[i].k===k) return MERC_SLOTS[i]; return null; }
 function _mfSet(k,v){ _MF[k]=v; renderMercForm(); }
-function _mercResumenQ(slot,q){
-  q=q||{};
-  if(slot.tipo==='ventana'){
-    var a=[]; if(q.exhibida==='no')a.push('no exhibida'); if(q.marcaprecios==='no')a.push('faltan marcaprecios'); if(q.quiebre==='si')a.push('quiebre');
-    return a.length?('⚠ '+a.join(', ')):'✓ Correcta';
-  }
-  if(slot.tipo==='elemento'){
-    var b=[]; if(q.exhibido==='no')b.push('mal exhibido'); if(q.mangas==='no')b.push('mangas'); if(q.producto==='no')b.push('producto'); if(q.precios==='no')b.push('precios'); if(q.marcaprecios==='no')b.push('marcaprecios');
-    return b.length?('⚠ '+b.join(', ')):'✓ Correcto';
-  }
-  var c=[]; if(q.visible==='no')c.push('no visible'); if(q.estado==='no')c.push('mal estado');
-  return c.length?('⚠ '+c.join(', ')):'✓ OK';
-}
+function _mSlotNov(k,v){ if(_MF.slots[k]){ _MF.slots[k].nov=v; if(v==='no'){_MF.slots[k].motivo='';_MF.slots[k].obs='';} } renderMercForm(); }
+function _mSlotMot(k,m){ if(_MF.slots[k]) _MF.slots[k].motivo=m; renderMercForm(); }
+function _mSlotObs(k,v){ if(_MF.slots[k]) _MF.slots[k].obs=v; }
+function _mercBorrarSlot(k){ if(_MF.slots) delete _MF.slots[k]; renderMercForm(); }
+function _mBe(k,v){ _MF.be[k]=v; renderMercForm(); }
+function _mBeG(g){ if(_MF.ganchMal[g])delete _MF.ganchMal[g]; else _MF.ganchMal[g]=1; renderMercForm(); }
+function _mBeGObs(v){ _MF.ganchObs=v; }
+function _mBeM(g,m){ var k=g+'||'+m; if(_MF.mangasMal[k])delete _MF.mangasMal[k]; else _MF.mangasMal[k]=1; renderMercForm(); }
+function _mHayM(v){ _MF.hayM=v; if(v==='no')_MF.qm={}; renderMercForm(); }
+function _mHayA(v){ _MF.hayA=v; if(v==='no')_MF.qa={}; renderMercForm(); }
+function _mTogM(i){ var e=EG_MANDATORIOS[i]; if(_MF.qm[e])delete _MF.qm[e]; else _MF.qm[e]=1; renderMercForm(); }
+function _mTogA(i){ var e=EG_ADICIONALES[i]; if(_MF.qa[e])delete _MF.qa[e]; else _MF.qa[e]=1; renderMercForm(); }
 function renderMercForm(){
   var cont=ge('mform-cont'); if(!cont||!_MF) return;
-  var h='';
   var card='background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:11px';
   var lbl='font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px';
   function pill(on,txt,onclick,col){ col=col||'var(--blue)'; return '<button onclick="'+onclick+'" style="border:1.5px solid '+(on?col:'var(--border)')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'var(--text)')+';border-radius:11px;font-weight:700;font-size:13.5px;padding:11px 12px;cursor:pointer;font-family:inherit;flex:1">'+txt+'</button>'; }
+  function chip(on,txt,onclick,col){ col=col||'var(--red)'; return '<button onclick="'+onclick+'" style="border:1.5px solid '+(on?col:'var(--border)')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'var(--t2)')+';border-radius:18px;font-size:12px;font-weight:600;padding:7px 12px;cursor:pointer;font-family:inherit;margin:0 6px 6px 0">'+(on?'✓ ':'')+txt+'</button>'; }
+  var h='';
   h+='<div style="'+card+'"><div style="'+lbl+'">¿PDV atendido?</div><div style="display:flex;gap:9px">';
   h+= pill(_MF.atendido==='si','✅ Sí, atendido',"_mfSet('atendido','si')",'#16A34A');
   h+= pill(_MF.atendido==='no','⛔ No',"_mfSet('atendido','no')",'#DC2626');
@@ -3972,37 +3982,72 @@ function renderMercForm(){
     if(_MF.motivo==='OTROS') h+='<input class="inp" style="margin-top:9px" placeholder="Especifica el motivo" value="'+(_MF.motivoTxt||'').replace(/"/g,'&quot;')+'" oninput="_MF.motivoTxt=this.value">';
     h+='</div>';
   } else if(_MF.atendido==='si'){
-    h+='<div style="font-size:12px;color:var(--t3);margin:2px 2px 10px;line-height:1.5">Toma foto de cada elemento. Al tomar la foto responderás unas preguntas rápidas. <b>Ventana 1 es obligatoria</b>; el resto es opcional.</div>';
-    MERC_SLOTS.forEach(function(slot){
-      var s=_MF.slots[slot.k];
-      h+='<div style="'+card+'">';
-      h+='<div style="display:flex;align-items:center;gap:10px">';
-      h+='<div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--text)">'+slot.lbl+(slot.opc?' <span style="font-size:10.5px;color:var(--t3);font-weight:600">(opcional)</span>':' <span style="font-size:11px;color:#DC2626;font-weight:700">*</span>')+'</div>';
-      if(s&&s.foto){ h+='<div style="font-size:11.5px;color:var(--t2);margin-top:3px">'+_mercResumenQ(slot,s.q)+'</div>'; }
+    // FOTOS
+    h+='<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin:4px 2px 8px">📷 Fotos por elemento</div>';
+    h+='<div style="font-size:11.5px;color:var(--t3);margin:0 2px 10px;line-height:1.5">Siempre toma la foto (aunque el elemento no esté). Si hay novedad, marca el motivo y la observación. Cada foto sale con marca de agua y semáforo.</div>';
+    MERC_SLOTS.forEach(function(s){
+      var st=_MF.slots[s.k];
+      h+='<div style="'+card+'"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--text)">'+s.lbl+(s.req?' <span style="color:#DC2626;font-weight:800">*</span>':' <span style="font-size:10.5px;color:var(--t3);font-weight:600">(opcional)</span>')+'</div>';
+      if(st&&st.foto){ var nov=st.nov==='si'; h+='<div style="font-size:11.5px;margin-top:3px;font-weight:700;color:'+(nov?'#DC2626':'#15803d')+'">'+(nov?('🔴 '+(st.motivo||'elige motivo')):'🟢 Foto tomada · OK')+'</div>'; }
       h+='</div>';
-      if(s&&s.foto){ h+='<img src="'+s.foto+'" style="width:54px;height:54px;object-fit:cover;border-radius:9px;border:1px solid var(--border)">'; }
+      if(st&&st.foto) h+='<img src="'+st.foto+'" style="width:52px;height:52px;object-fit:cover;border-radius:9px;border:1px solid var(--border)">';
       h+='</div>';
-      if(s&&s.foto){
-        h+='<div style="display:flex;gap:8px;margin-top:10px">';
-        h+='<button onclick="_mercAbrirCam(\''+slot.k+'\')" style="flex:1;border:1.5px solid var(--border);background:#fff;color:var(--text);border-radius:10px;font-weight:700;font-size:12.5px;padding:9px;cursor:pointer;font-family:inherit">↻ Retomar</button>';
-        h+='<button onclick="_mercBorrarSlot(\''+slot.k+'\')" style="border:1.5px solid var(--border);background:#fff;color:var(--red);border-radius:10px;font-weight:700;font-size:12.5px;padding:9px 14px;cursor:pointer;font-family:inherit">Borrar</button>';
-        h+='</div>';
+      if(!st||!st.foto){
+        h+='<button onclick="_mercAbrirCam(\''+s.k+'\')" style="width:100%;margin-top:10px;border:1.5px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:11px;font-weight:700;font-size:13.5px;padding:13px 8px;cursor:pointer;font-family:inherit">📷 Tomar foto</button>';
       } else {
-        h+='<button onclick="_mercAbrirCam(\''+slot.k+'\')" style="width:100%;margin-top:10px;border:1.5px dashed var(--blue);background:var(--blue-l);color:var(--blue);border-radius:11px;font-weight:700;font-size:13.5px;padding:13px 8px;cursor:pointer;font-family:inherit">📷 Tomar foto</button>';
+        h+='<div style="margin-top:9px;font-size:12.5px;font-weight:600;color:var(--text)">¿Alguna novedad con el elemento?</div><div style="display:flex;gap:7px;margin-top:6px">';
+        h+= pill(st.nov!=='si','No, OK',"_mSlotNov('"+s.k+"','no')",'#16A34A');
+        h+= pill(st.nov==='si','Sí, novedad',"_mSlotNov('"+s.k+"','si')",'#DC2626');
+        h+='</div>';
+        if(st.nov==='si'){
+          h+='<div style="margin-top:9px">'; MERC_CAUS[s.tipo].forEach(function(m){ h+= chip(st.motivo===m, m, "_mSlotMot('"+s.k+"','"+m.replace(/'/g,"\\'")+"')"); }); h+='</div>';
+          h+='<textarea class="inp" rows="2" style="margin-top:4px" placeholder="Observación (obligatoria)…" oninput="_mSlotObs(\''+s.k+'\',this.value)">'+(st.obs||'').replace(/</g,'&lt;')+'</textarea>';
+        }
+        h+='<div style="display:flex;gap:8px;margin-top:9px"><button onclick="_mercAbrirCam(\''+s.k+'\')" style="flex:1;border:1.5px solid var(--border);background:#fff;color:var(--text);border-radius:10px;font-weight:700;font-size:12.5px;padding:9px;cursor:pointer;font-family:inherit">↻ Volver a tomar</button><button onclick="_mercBorrarSlot(\''+s.k+'\')" style="border:1.5px solid var(--border);background:#fff;color:var(--red);border-radius:10px;font-weight:700;font-size:12.5px;padding:9px 14px;cursor:pointer;font-family:inherit">Borrar</button></div>';
       }
       h+='</div>';
     });
+    // BUEN ESTADO
+    h+='<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin:14px 2px 8px">✅ Elementos en buen estado</div>';
+    function beRow(k,txt){ var s=_MF.be[k]; var hh='<div style="'+card+';margin-bottom:8px"><div style="font-size:13px;font-weight:600;margin-bottom:8px">'+txt+'</div><div style="display:flex;gap:8px">'; hh+= pill(s==='si','Sí',"_mBe('"+k+"','si')",'#16A34A'); hh+= pill(s==='no','No',"_mBe('"+k+"','no')",'#DC2626'); return hh+'</div></div>'; }
+    h+=beRow('afiche','Afiche en buen estado');
+    h+=beRow('gancheras','Gancheras en buen estado (las 3)');
+    if(_MF.be.gancheras==='no'){
+      h+='<div style="'+card+';margin-top:-4px;border-color:#f3c6c6"><div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--red)">¿Cuál(es) en mal estado?</div>';
+      MERC_GANCHERAS.forEach(function(g){ h+= chip(_MF.ganchMal[g], g, "_mBeG('"+g.replace(/'/g,"\\'")+"')"); });
+      h+='<textarea class="inp" rows="2" style="margin-top:4px" placeholder="¿Por qué? (observación)" oninput="_mBeGObs(this.value)">'+(_MF.ganchObs||'').replace(/</g,'&lt;')+'</textarea></div>';
+    }
+    h+=beRow('mangas','Mangas en buen estado');
+    if(_MF.be.mangas==='no'){
+      h+='<div style="'+card+';margin-top:-4px;border-color:#f3c6c6"><div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--red)">¿Qué mangas están afectadas?</div>';
+      Object.keys(MERC_MANGAS).forEach(function(g){
+        h+='<div style="font-size:12px;font-weight:700;color:var(--text);margin:8px 0 5px">'+g+'</div>';
+        MERC_MANGAS[g].forEach(function(m){ var kk=g+'||'+m; h+= chip(_MF.mangasMal[kk], m, "_mBeM('"+g.replace(/'/g,"\\'")+"','"+m.replace(/'/g,"\\'")+"')"); });
+      });
+      h+='</div>';
+    }
+    h+=beRow('marca','Marcaprecios instalados (ventanas y elementos)');
+    // EXHIBE Y GANA
+    h+='<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin:14px 2px 8px">🎁 Exhibe &amp; Gana — presencia de SKU</div>';
+    h+='<div style="'+card+'"><div style="font-size:12.5px;font-weight:600;margin-bottom:7px">¿Algún SKU mandatorio en quiebre?</div><div style="display:flex;gap:9px;margin-bottom:'+(_MF.hayM==='si'?'10px':'0')+'">';
+    h+= pill(_MF.hayM==='si','Sí',"_mHayM('si')",'#DC2626'); h+= pill(_MF.hayM==='no','No',"_mHayM('no')",'#16A34A'); h+='</div>';
+    if(_MF.hayM==='si'){ h+='<div>'; EG_MANDATORIOS.forEach(function(e,i){ h+= chip(_MF.qm[e], e, "_mTogM("+i+")"); }); h+='</div>'; }
+    h+='</div>';
+    h+='<div style="'+card+'"><div style="font-size:12.5px;font-weight:600;margin-bottom:7px">¿Algún SKU adicional en quiebre?</div><div style="display:flex;gap:9px;margin-bottom:'+(_MF.hayA==='si'?'10px':'0')+'">';
+    h+= pill(_MF.hayA==='si','Sí',"_mHayA('si')",'#DC2626'); h+= pill(_MF.hayA==='no','No',"_mHayA('no')",'#16A34A'); h+='</div>';
+    if(_MF.hayA==='si'){ h+='<div>'; EG_ADICIONALES.forEach(function(e,i){ h+= chip(_MF.qa[e], e, "_mTogA("+i+")"); }); h+='</div>'; }
+    h+='</div>';
+    // OBSERVACIONES
+    h+='<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin:14px 2px 8px">📝 Observaciones / comentarios</div>';
+    h+='<div style="'+card+'"><div style="font-size:11.5px;color:var(--t3);margin-bottom:7px;line-height:1.5">Comentarios del cliente o temas a resolver con el auditor (ej. resolución de cartilla).</div>';
+    h+='<textarea class="inp" rows="3" placeholder="Observación (opcional)…" oninput="_MF.obsCliente=this.value">'+(_MF.obsCliente||'').replace(/</g,'&lt;')+'</textarea></div>';
   }
-  if(_MF.atendido){
-    h+='<button class="btn btn-green" style="margin-bottom:18px" onclick="guardarYCompartirMerc(event)">📲 Guardar y compartir</button>';
-  }
+  if(_MF.atendido){ h+='<button class="btn btn-green" style="margin-bottom:18px" onclick="guardarYCompartirMerc(event)">📲 Guardar y compartir</button>'; }
   cont.innerHTML=h;
 }
-var _MCAM_STREAM=null,_MCAM_F='',_MCAM_H='',_MCAM_LAT='',_MCAM_LNG='',_MCAM_SLOT='',_MCAM_TMP='',_MCAM_Q={};
+var _MCAM_STREAM=null,_MCAM_LAT='',_MCAM_LNG='',_MCAM_SLOT='';
 function _mercAbrirCam(k){
-  if(_MF.atendido!=='si') return;
-  _MCAM_SLOT=k; _MCAM_TMP='';
-  _MCAM_LAT=''; _MCAM_LNG='';
+  _MCAM_SLOT=k; _MCAM_LAT=''; _MCAM_LNG='';
   try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(p){ _MCAM_LAT=p.coords.latitude.toFixed(5); _MCAM_LNG=p.coords.longitude.toFixed(5); }, function(){}, {enableHighAccuracy:true,timeout:6000}); }catch(e){}
   var slot=_mercSlot(k); var lb=ge('mcam-label'); if(lb) lb.textContent=slot?slot.lbl:'Foto';
   G('s-merc-cam'); startMercCam();
@@ -4018,106 +4063,107 @@ function cancelMercCam(){ stopMercCam(); G('s-merc-form'); renderMercForm(); }
 function capturarMercFoto(){
   var v=ge('mcam-video'); if(!v||!v.videoWidth) return;
   try{ if(typeof snd==='function') snd('photo'); }catch(e){}
-  var cv=document.createElement('canvas'); cv.width=v.videoWidth; cv.height=v.videoHeight;
-  cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-  var raw=cv.toDataURL('image/jpeg',0.9);
-  var now=new Date(); _MCAM_F=today(); _MCAM_H=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)+':00';
-  _mercWM(raw, function(st){
-    _MCAM_TMP=st; stopMercCam();
-    var slot=_mercSlot(_MCAM_SLOT); _MCAM_Q={};
-    (MERC_PREG[slot?slot.tipo:'ventana']||[]).forEach(function(q){ _MCAM_Q[q[0]]=(q[0]==='quiebre')?'no':'si'; });
-    var ex=_MF.slots[_MCAM_SLOT]; if(ex&&ex.q){ Object.keys(ex.q).forEach(function(k){ _MCAM_Q[k]=ex.q[k]; }); }
-    G('s-merc-foto'); _mercRenderPreguntas();
-  });
+  var vw=v.videoWidth, vh=v.videoHeight, MX=1200, w=vw, hh=vh; if(w>MX){ hh=Math.round(hh*MX/w); w=MX; }
+  var cv=document.createElement('canvas'); cv.width=w; cv.height=hh; cv.getContext('2d').drawImage(v,0,0,w,hh);
+  var raw=cv.toDataURL('image/jpeg',0.85);
+  var now=new Date(); var k=_MCAM_SLOT; var prev=_MF.slots[k]||{};
+  _MF.slots[k]={foto:raw, nov:prev.nov||'no', motivo:prev.motivo||'', obs:prev.obs||'', f:today(), h:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2)+':00', lat:_MCAM_LAT||'', lng:_MCAM_LNG||''};
+  stopMercCam(); G('s-merc-form'); renderMercForm();
 }
-function _mercWM(dataURL, cb){
+// Marca de agua estilo promotora + semáforo (verde OK / rojo novedad)
+function _mercWM(dataURL, o, cb){
   var img=new Image();
   img.onload=function(){
-    var W=img.width,H=img.height, MX=1000; if(W>MX){ H=Math.round(H*MX/W); W=MX; }
+    var W=img.width,H=img.height, MX=1080; if(W>MX){ H=Math.round(H*MX/W); W=MX; }
     var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var ctx=cv.getContext('2d');
     ctx.drawImage(img,0,0,W,H);
-    var fs=Math.max(13, Math.round(W*0.027));
-    ctx.font='700 '+fs+'px sans-serif'; ctx.textBaseline='bottom';
-    var l1='Aspery · '+mcFecha(_MCAM_F)+' '+mcHora(_MCAM_H);
-    var l2=((_MF&&_MF.nombre)?_MF.nombre:'')+(_MCAM_LAT?('  ·  '+_MCAM_LAT+','+_MCAM_LNG):'');
-    var pad=Math.round(fs*0.55);
-    var tw=Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width)+pad*2;
-    var bh=fs*2+pad*2.4;
-    ctx.fillStyle='rgba(11,18,32,.62)'; ctx.fillRect(0,H-bh,Math.min(tw,W),bh);
-    ctx.fillStyle='#fff'; ctx.fillText(l1, pad, H-fs-pad*1.0);
-    ctx.fillStyle='#d7deea'; ctx.fillText(l2, pad, H-pad*0.7);
-    cb(cv.toDataURL('image/jpeg',0.72));
+    var gh=Math.round(H*0.30); var g=ctx.createLinearGradient(0,H-gh,0,H); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.82)'); ctx.fillStyle=g; ctx.fillRect(0,H-gh,W,gh);
+    var pad=Math.round(W*0.038), fs=Math.max(20,Math.round(W*0.042));
+    ctx.textBaseline='top'; var y=H-gh+pad*1.2;
+    ctx.font='800 '+Math.round(fs*1.15)+'px -apple-system,system-ui,sans-serif'; ctx.fillStyle='#fff'; ctx.fillText('Aspery', pad, y);
+    ctx.font='600 '+fs+'px -apple-system,system-ui,sans-serif'; ctx.fillStyle='#e2e8f0'; ctx.fillText(mcFecha(o.f)+'   '+mcHora(o.h), pad, y+Math.round(fs*1.5));
+    var loc=(o.nombre||'')+(o.lat?('  ·  '+o.lat+','+o.lng):'');
+    ctx.fillStyle='#cbd5e1'; ctx.font='500 '+Math.round(fs*0.82)+'px -apple-system,system-ui,sans-serif'; ctx.fillText(mcClip(ctx,loc,W-pad*2), pad, y+Math.round(fs*2.9));
+    var tag=(o.tag||'').toUpperCase()+(o.ok?'':('  ·  '+String(o.motivo||'NOVEDAD').toUpperCase()));
+    ctx.font='800 '+fs+'px -apple-system,system-ui,sans-serif'; var tw=Math.min(ctx.measureText(tag).width, W-pad*3);
+    ctx.fillStyle=o.ok?'rgba(22,163,74,.93)':'rgba(220,38,38,.93)'; mcRoundRect(ctx,pad,pad,tw+pad*1.6,fs*1.9,12); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(mcClip(ctx,tag,W-pad*3), pad+pad*0.8, pad+fs*0.45);
+    cb(cv.toDataURL('image/jpeg',0.82));
   };
   img.onerror=function(){ cb(dataURL); };
   img.src=dataURL;
 }
-function _mfqPill(on,txt,onclick,col){ return '<button onclick="'+onclick+'" style="border:1.5px solid '+(on?col:'var(--border)')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'var(--text)')+';border-radius:9px;font-weight:700;font-size:13px;padding:8px 16px;cursor:pointer;font-family:inherit">'+txt+'</button>'; }
-function _mercRenderPreguntas(){
-  var slot=_mercSlot(_MCAM_SLOT); if(!slot) return;
-  var img=ge('mfq-img'); if(img) img.src=_MCAM_TMP||'';
-  var ttl=ge('mfq-ttl'); if(ttl) ttl.textContent=slot.lbl;
-  var c=ge('mfq-qs'); if(!c) return;
-  var qs=MERC_PREG[slot.tipo]||[]; var h='';
-  qs.forEach(function(q){
-    var qk=q[0], txt=q[1], val=_MCAM_Q[qk], esQ=(qk==='quiebre');
-    h+='<div style="display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--border)">';
-    h+='<div style="flex:1;font-size:13.5px;color:var(--text);font-weight:600">'+txt+'</div>';
-    h+='<div style="display:flex;gap:6px">';
-    h+= _mfqPill(val==='si','Sí',"_mfQ('"+qk+"','si')", esQ?'#DC2626':'#16A34A');
-    h+= _mfqPill(val==='no','No',"_mfQ('"+qk+"','no')", esQ?'#16A34A':'#DC2626');
-    h+='</div></div>';
+function _mercWatermarkAll(cb){
+  var arr=MERC_SLOTS.filter(function(s){ return _MF.slots[s.k]&&_MF.slots[s.k].foto; });
+  var out=[], pend=arr.length; if(!pend){ cb([]); return; }
+  arr.forEach(function(s,idx){ var st=_MF.slots[s.k];
+    _mercWM(st.foto, {ok: st.nov!=='si', tag:s.lbl, motivo:st.motivo, f:st.f, h:st.h, nombre:_MF.nombre, lat:st.lat, lng:st.lng}, function(wm){ out[idx]={t:s.k,d:wm}; if(--pend===0) cb(out); });
   });
-  c.innerHTML=h;
 }
-function _mfQ(qk,v){ _MCAM_Q[qk]=v; _mercRenderPreguntas(); }
-function _mercRetomar(){ _MCAM_TMP=''; G('s-merc-cam'); startMercCam(); }
-function _mercGuardarFoto(){
-  if(!_MCAM_SLOT||!_MCAM_TMP){ G('s-merc-form'); renderMercForm(); return; }
-  _MF.slots[_MCAM_SLOT]={foto:_MCAM_TMP, q:JSON.parse(JSON.stringify(_MCAM_Q)), lat:_MCAM_LAT||'', lng:_MCAM_LNG||''};
-  _MCAM_TMP=''; _MCAM_SLOT='';
-  try{ if(typeof snd==='function') snd('success'); }catch(e){}
-  G('s-merc-form'); renderMercForm();
+function _mercEstadoSlot(s){
+  var st=_MF.slots[s.k];
+  if(!st||!st.foto) return s.req?'— (falta foto)':'—';
+  if(st.nov==='si') return '⚠ '+(st.motivo||'novedad')+(st.obs?(' — '+st.obs):'');
+  return '✓ Instalada';
 }
-function _mercBorrarSlot(k){ if(_MF.slots) delete _MF.slots[k]; renderMercForm(); }
 function _mercMiniReporte(){
   var nombre; try{ nombre=localStorage.getItem('s2s_nombre_'+APP_USER)||APP_USER; }catch(e){ nombre=APP_USER; }
   var L=[]; L.push('📋 *Gestión Mercaderismo — Aspery*'); L.push('👤 '+nombre);
   L.push('🏪 '+_MF.nombre); L.push('📍 '+_MF.mercado+' · '+_MF.ciudad); L.push('📅 '+fmtS(APP_FECHA));
   if(_MF.atendido==='no'){ L.push('⛔ *NO ATENDIDO* — '+(_MF.motivo==='OTROS'?('Otros: '+(_MF.motivoTxt||'')):(_MF.motivo==='NO PERMITE'?'No permite mercaderismo':'Cerrado'))); return L.join('\n'); }
-  L.push('✅ *ATENDIDO*');
-  var any=false;
-  MERC_SLOTS.forEach(function(slot){ var s=_MF.slots&&_MF.slots[slot.k]; if(s&&s.foto){ any=true; L.push('• '+slot.lbl+': '+_mercResumenQ(slot,s.q)); } });
-  if(!any) L.push('• (sin fotos)');
+  L.push('✅ *ATENDIDO*'); L.push('');
+  MERC_SLOTS.forEach(function(s){ if(!s.req && !(_MF.slots[s.k]&&_MF.slots[s.k].foto)) return; L.push('• '+s.lbl+': '+_mercEstadoSlot(s)); });
+  L.push('');
+  L.push('*Elementos en buen estado:*');
+  L.push('• Afiche: '+(_MF.be.afiche==='si'?'Sí':'No'));
+  var gm=Object.keys(_MF.ganchMal);
+  L.push('• Gancheras (3): '+(_MF.be.gancheras==='si'?'Sí':('No'+(gm.length?(' — '+gm.join(', ')):'')+(_MF.ganchObs?(' ('+_MF.ganchObs+')'):''))));
+  var mm=Object.keys(_MF.mangasMal).map(function(k){ var p=k.split('||'); return p[0].replace('Ganchera ','')+': '+p[1]; });
+  L.push('• Mangas: '+(_MF.be.mangas==='si'?'Sí':('No'+(mm.length?(' — '+mm.join(' · ')):''))));
+  L.push('• Marcaprecios (ventanas y elementos): '+(_MF.be.marca==='si'?'Sí':'No'));
+  L.push('');
+  var qm=Object.keys(_MF.qm), qa=Object.keys(_MF.qa);
+  L.push('*Exhibe & Gana:*');
+  L.push('• Mandatorios: '+(qm.length?('⚠ quiebre: '+qm.join(', ')):'sin quiebres'));
+  L.push('• Adicionales: '+(qa.length?('⚠ quiebre: '+qa.join(', ')):'sin quiebres'));
+  if(_MF.obsCliente){ L.push(''); L.push('📝 *Obs:* '+_MF.obsCliente); }
   return L.join('\n');
 }
 function guardarYCompartirMerc(ev){
   if(_MF.atendido!=='si' && _MF.atendido!=='no'){ try{snd('error');}catch(e){} alert('Marca si el PDV fue atendido.'); return; }
   if(_MF.atendido==='no' && !_MF.motivo){ try{snd('error');}catch(e){} alert('Selecciona el motivo.'); return; }
-  if(_MF.atendido==='si' && !(_MF.slots&&_MF.slots.ventana1&&_MF.slots.ventana1.foto)){ try{snd('error');}catch(e){} alert('Toma al menos la foto de Ventana 1.'); return; }
+  if(_MF.atendido==='si'){
+    var falta=null;
+    MERC_SLOTS.forEach(function(s){ if(falta)return; if(s.req && !(_MF.slots[s.k]&&_MF.slots[s.k].foto)) falta='Falta la foto de: '+s.lbl; });
+    if(!falta){ MERC_SLOTS.forEach(function(s){ if(falta)return; var st=_MF.slots[s.k]; if(st&&st.foto&&st.nov==='si'){ if(!st.motivo) falta='Elige el motivo de la novedad en: '+s.lbl; else if(!String(st.obs||'').trim()) falta='Escribe la observación de: '+s.lbl; } }); }
+    if(!falta && _MF.be.gancheras==='no' && !Object.keys(_MF.ganchMal).length) falta='Indica qué ganchera(s) están en mal estado.';
+    if(!falta && _MF.be.mangas==='no' && !Object.keys(_MF.mangasMal).length) falta='Indica qué manga(s) están afectadas.';
+    if(falta){ try{snd('error');}catch(e){} alert(falta); return; }
+  }
   try{ if(typeof snd==='function') snd(_MF.atendido==='si'?'success':'neutral'); }catch(e){}
   var btn=ev&&ev.target; if(btn){ btn.disabled=true; btn.textContent='Guardando…'; }
   var now=new Date();
-  var fotos=[], slotsSummary=[], detalle=[], fotosDataURLs=[], lat='', lng='';
-  MERC_SLOTS.forEach(function(slot){ var s=_MF.slots&&_MF.slots[slot.k]; if(s&&s.foto){ fotos.push({t:slot.k,d:s.foto}); fotosDataURLs.push(s.foto); slotsSummary.push(slot.lbl); detalle.push(slot.lbl+': '+_mercResumenQ(slot,s.q)); if(s.lat&&!lat){ lat=s.lat; lng=s.lng; } } });
-  try{ var vals=_mercValsHoy(); var c=JSON.parse(JSON.stringify(_MF)); if(c.slots){ Object.keys(c.slots).forEach(function(k){ if(c.slots[k]) c.slots[k].foto=''; }); } vals[_MF.cuc]=c; localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
-  var payload={ accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(), usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA,
-    hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2), cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo,
-    atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'',
-    ejecutado:slotsSummary.join(' | '), materiales:'', afiche:(_MF.slots&&_MF.slots.afiche&&_MF.slots.afiche.foto)?'si':'',
-    eg_quiebre_mand:'', eg_quiebre_adic:'', detalle:detalle.join('\n'), lat:lat, lng:lng, fotos:fotos };
-  function _encolar(){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
-  try{ gasPost(payload, function(ok){ if(!ok) _encolar(); }); }catch(e){ _encolar(); }
-  if(btn){ btn.disabled=false; btn.textContent='✓ Guardado'; }
-  renderMercHome();
-  if(_MF.atendido==='si' && fotosDataURLs.length){
-    _mercCompartir('', fotosDataURLs);   // paso 1: solo las fotos (cada una con marca de agua)
-    _mercPostShare();                     // paso 2: panel para enviar el reporte en TEXTO
-  } else {
-    _mercCompartir(_mercMiniReporte(), []);
-    setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 900);
+  function finalizar(wfotos){
+    var resumen=[]; MERC_SLOTS.forEach(function(s){ var st=_MF.slots[s.k]; if(st&&st.foto) resumen.push(s.lbl+(st.nov==='si'?(' (⚠ '+(st.motivo||'novedad')+')'):' (OK)')); });
+    var lat='',lng=''; MERC_SLOTS.forEach(function(s){ var st=_MF.slots[s.k]; if(st&&st.lat&&!lat){lat=st.lat;lng=st.lng;} });
+    var rep=_mercMiniReporte();
+    try{ var vals=_mercValsHoy(); var c=JSON.parse(JSON.stringify(_MF)); if(c.slots){ Object.keys(c.slots).forEach(function(k){ if(c.slots[k]) c.slots[k].foto=''; }); } vals[_MF.cuc]=c; localStorage.setItem('s2s_merc_'+APP_USER+'_'+APP_FECHA, JSON.stringify(vals)); }catch(e){}
+    var payload={ accion:'MERC_GESTION', id:'MG_'+APP_USER+'_'+Date.now(), usuario:APP_USER, zona:_mercZona(), fecha:APP_FECHA,
+      hora:('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2), cuc:_MF.cuc, nombre:_MF.nombre, mercado:_MF.mercado, ciudad:_MF.ciudad, tipo:_MF.tipo,
+      atendido:_MF.atendido, motivo:_MF.motivo, motivoTxt:_MF.motivoTxt||'',
+      ejecutado:resumen.join(' | '), materiales:'', afiche:(_MF.slots.af&&_MF.slots.af.foto&&_MF.slots.af.nov!=='si')?'si':'',
+      eg_quiebre_mand:Object.keys(_MF.qm).join(' | '), eg_quiebre_adic:Object.keys(_MF.qa).join(' | '),
+      detalle:rep, lat:lat, lng:lng, fotos:wfotos };
+    function _encolar(){ try{ var q=JSON.parse(localStorage.getItem('s2s_merc_pend')||'[]'); q.push(payload); localStorage.setItem('s2s_merc_pend',JSON.stringify(q)); }catch(e){} }
+    try{ gasPost(payload, function(ok){ if(!ok) _encolar(); }); }catch(e){ _encolar(); }
+    if(btn){ btn.disabled=false; btn.textContent='✓ Guardado'; }
+    renderMercHome();
+    if(_MF.atendido==='si' && wfotos.length){ _mercCompartir('', wfotos.map(function(f){return f.d;})); _mercPostShare(); }
+    else { _mercCompartir(_mercMiniReporte(), []); setTimeout(function(){ G('s-merc-pdv'); _mercPdvRender(''); }, 900); }
   }
+  if(_MF.atendido==='si'){ _mercWatermarkAll(function(wf){ finalizar(wf); }); }
+  else { finalizar([]); }
 }
-// Panel tras compartir fotos: enviar el mini-reporte en TEXTO (buscable en WhatsApp)
 function _mercPostShare(){
   var cont=ge('mform-cont'); if(!cont) return;
   cont.innerHTML='<div style="text-align:center;padding:22px 8px">'
@@ -4137,65 +4183,15 @@ function _mercCompartirTexto(){
 function _dataURLtoFile(d,name){ try{ var arr=String(d).split(','); var mime=(arr[0].match(/:(.*?);/)||[])[1]||'image/jpeg'; var bin=atob(arr[1]); var n=bin.length; var u8=new Uint8Array(n); while(n--)u8[n]=bin.charCodeAt(n); return new File([u8],name,{type:mime}); }catch(e){ return null; } }
 function _mercShareUris(SH,txt,uris){
   if(!uris.length){ if(txt) SH.share({text:txt}).catch(function(){}); return; }
-  // Solo archivos (sin texto) para que WhatsApp no descarte las fotos
-  SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'})
-    .catch(function(){ if(txt) SH.share({text:txt}).catch(function(){}); });
-}
-// Renderiza el mini-reporte como una imagen (tarjeta) para enviarlo junto a las fotos
-function _mercReporteImg(cb){
-  try{
-    var txt=_mercMiniReporte().replace(/\*/g,'');
-    var lines=txt.split('\n');
-    var W=900, pad=42, lh=44;
-    var H=pad*2 + lines.length*lh;
-    var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-    var ctx=cv.getContext('2d');
-    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#2E63E6'; ctx.fillRect(0,0,12,H);
-    ctx.textBaseline='top';
-    lines.forEach(function(ln,i){
-      var y=pad+i*lh;
-      if(i===0){ ctx.font='700 32px sans-serif'; ctx.fillStyle='#0B1220'; }
-      else { ctx.font='400 27px sans-serif'; ctx.fillStyle='#1f2937'; }
-      ctx.fillText(ln, pad, y);
-    });
-    cb(cv.toDataURL('image/jpeg',0.92));
-  }catch(e){ cb(''); }
+  SH.share({files:uris, dialogTitle:'Enviar gestión de PDV'}).catch(function(){ if(txt) SH.share({text:txt}).catch(function(){}); });
 }
 function _mercCompartir(txt, fotos){
-  fotos = fotos || [];
-  var Cap=window.Capacitor||null, PL=(Cap&&Cap.Plugins)||{};
-  var CapShare = PL.Share || (Cap && Cap.Share) || null;
-  var CapFS    = PL.Filesystem || (Cap && Cap.Filesystem) || null;
-  var canFiles=false;
-  try{ canFiles = !!(navigator.canShare && navigator.canShare({files:[new File([new Uint8Array([1])],'t.jpg',{type:'image/jpeg'})]})); }catch(e){ canFiles=false; }
-  // 1) Web Share API nivel 2 con archivos
-  try{
-    if(fotos.length && navigator.share && canFiles){
-      var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean);
-      if(files.length && navigator.canShare({files:files})){
-        navigator.share({files:files}).catch(function(){});
-        return;
-      }
-    }
-  }catch(e){}
-  // 2) Capacitor Filesystem + Share (plugin nativo)
-  try{
-    if(fotos.length && CapShare && CapFS){
-      var uris=[], pend=fotos.length;
-      fotos.forEach(function(d,idx){
-        var b64=(String(d).split(',')[1]||'');
-        CapFS.writeFile({path:'aspery_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'})
-          .then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(CapShare,txt,uris); })
-          .catch(function(){ if(--pend===0)_mercShareUris(CapShare,txt,uris); });
-      });
-      return;
-    }
-  }catch(e){}
-  // 3) No se pudieron adjuntar fotos → diagnóstico + enviar texto
-  if(fotos.length){
-    try{ alert('⚠️ No pude adjuntar las '+fotos.length+' fotos en este equipo.\n\nDIAG → navigator.share:'+(!!navigator.share)+' · canShareFiles:'+canFiles+' · Capacitor:'+(!!Cap)+' · Share:'+(!!CapShare)+' · Filesystem:'+(!!CapFS)+'\n\n(Envío el reporte en texto. Manda esta línea DIAG al soporte.)'); }catch(e){}
-  }
+  fotos=fotos||[];
+  var Cap=window.Capacitor||null, PL=(Cap&&Cap.Plugins)||{}; var CapShare=PL.Share||null, CapFS=PL.Filesystem||null;
+  var canFiles=false; try{ canFiles=!!(navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array([1])],'t.jpg',{type:'image/jpeg'})]})); }catch(e){ canFiles=false; }
+  try{ if(fotos.length && navigator.share && canFiles){ var files=fotos.map(function(d,i){return _dataURLtoFile(d,'pdv_'+(i+1)+'.jpg');}).filter(Boolean); if(files.length && navigator.canShare({files:files})){ navigator.share({files:files}).catch(function(){}); return; } } }catch(e){}
+  try{ if(fotos.length && CapShare && CapFS){ var uris=[], pend=fotos.length; fotos.forEach(function(d,idx){ var b64=(String(d).split(',')[1]||''); CapFS.writeFile({path:'aspery_'+Date.now()+'_'+idx+'.jpg', data:b64, directory:'CACHE'}).then(function(res){ if(res&&res.uri)uris.push(res.uri); if(--pend===0)_mercShareUris(CapShare,txt,uris); }).catch(function(){ if(--pend===0)_mercShareUris(CapShare,txt,uris); }); }); return; } }catch(e){}
+  if(fotos.length){ try{ alert('⚠️ No pude adjuntar las '+fotos.length+' fotos en este equipo.\n\nDIAG → navigator.share:'+(!!navigator.share)+' · canShareFiles:'+canFiles+' · Capacitor:'+(!!Cap)+' · Share:'+(!!CapShare)+' · Filesystem:'+(!!CapFS)); }catch(e){} }
   try{ if(CapShare){ CapShare.share({text:txt}).catch(function(){}); return; } }catch(e){}
   try{ if(navigator.share){ navigator.share({text:txt}).catch(function(){}); return; } }catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
